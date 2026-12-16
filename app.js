@@ -58,7 +58,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const KEY = 'pinby.v1';
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
-state.pins = state.pins || [];
+// Keep only well-formed pins, so damaged or tampered storage can't break the app
+const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+state.pins = (Array.isArray(state.pins) ? state.pins : []).filter(p => p && typeof p === 'object'
+  && typeof p.id === 'string' && /^[a-z0-9]{1,20}$/.test(p.id) && num(p.lat, -90, 90) && num(p.lng, -180, 180)
+  && Array.isArray(p.tasks)).map(p => ({ ...p, name: String(p.name ?? '').slice(0, 60), r: num(p.r, 50, 1000) ? p.r : 200,
+  tasks: p.tasks.filter(x => x && typeof x.t === 'string').map(x => ({ t: x.t.slice(0, 80), done: !!x.done })) }));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 const pending = p => p.tasks.filter(x => !x.done).length;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -109,8 +114,8 @@ function drawList() {
     <li>
       <div class="pinic ${n ? '' : 'done'}">${n || '✓'}</div>
       <div class="txt"><b>${esc(p.name)}</b><small>${esc(n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}</small></div>
-      <button data-try="${p.id}">${esc(t.tryIt)}</button>
-      <button data-edit="${p.id}">${esc(t.edit)}</button>
+      <button data-try="${esc(p.id)}">${esc(t.tryIt)}</button>
+      <button data-edit="${esc(p.id)}">${esc(t.edit)}</button>
     </li>`).join('');
 }
 $('list').addEventListener('click', e => {
@@ -174,7 +179,9 @@ $('search').addEventListener('submit', async e => {
   const q = $('q').value.trim(); if (!q) return;
   $('q').blur();
   try {
-    const near = me ? `&viewbox=${me.lng - .5},${me.lat + .5},${me.lng + .5},${me.lat - .5}` : '';
+    // Only share a rough area (about 10 km) with the address search service, never the exact position
+    const rl = Math.round(me?.lat * 10) / 10, rg = Math.round(me?.lng * 10) / 10;
+    const near = me ? `&viewbox=${rg - .5},${rl + .5},${rg + .5},${rl - .5}` : '';
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=${lang}${near}&q=${encodeURIComponent(q)}`);
     const [hit] = await r.json();
     if (!hit) return toast(t.notFound);

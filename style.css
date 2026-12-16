@@ -1,3 +1,4 @@
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/fonts/inter-latin.woff2) format('woff2')}
 :root{--blue:#1B2B6B;--night:#0E1638;--coral:#FF6B5B;--cloud:#F5F7FC;--ink:#0E1638;--muted:#5b6485;--line:#dde2f0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
