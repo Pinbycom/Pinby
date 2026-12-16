@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinby</title>
+<meta name="description" content="Pinby: recordatorios que te avisan al llegar a un lugar.">
+<meta name="theme-color" content="#1B2B6B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="pinby-icono-192.png">
+<link rel="apple-touch-icon" href="pinby-icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="pinby-icono-192.png" alt="" width="36" height="36">
+  <b>Pinby</b>
+  <form id="search" role="search">
+    <input id="q" type="search" data-i18n-ph="search" placeholder="Buscar dirección" autocomplete="off">
+  </form>
+</header>
+
+<div id="status" role="status"></div>
+<main id="map" aria-label="Mapa"></main>
+<button id="me" class="round" aria-label="Mi ubicación" title="Mi ubicación">◎</button>
+<div id="hint" data-i18n="hint">Tocá el mapa donde querés el recordatorio</div>
+
+<section id="panel">
+  <div class="grip"></div>
+  <h2 data-i18n="myPins">Mis lugares</h2>
+  <ul id="list"></ul>
+</section>
+
+<!-- Start screen -->
+<div id="welcome" class="sheet open" role="dialog" aria-modal="true">
+  <div class="card">
+    <img src="pinby-icono-192.png" alt="" width="72" height="72">
+    <h1 data-i18n="wTitle">Te aviso al llegar</h1>
+    <p data-i18n="wText">Poné un pin en el mapa, anotá qué tenés que hacer ahí, y cuando llegues Pinby te muestra la lista.</p>
+    <p class="small" data-i18n="wNote">Para avisarte necesito tu ubicación y permiso para notificaciones. Dejá Pinby abierto mientras andás.</p>
+    <button id="start" class="primary" data-i18n="wBtn">Empezar</button>
+  </div>
+</div>
+
+<!-- Pin editor -->
+<div id="editor" class="sheet" role="dialog" aria-modal="true">
+  <form class="card" id="edForm">
+    <h2 id="edTitle" data-i18n="newPin">Nuevo lugar</h2>
+    <label><span data-i18n="placeName">Nombre del lugar</span>
+      <input id="edName" required maxlength="60" data-i18n-ph="placeEx" placeholder="Ej: Almacén de Rosa"></label>
+    <span class="lbl" data-i18n="tasks">Qué tenés que hacer</span>
+    <ul id="edTasks"></ul>
+    <div class="row">
+      <input id="edNew" maxlength="80" data-i18n-ph="taskEx" placeholder="Ej: Cobrar factura" enterkeyhint="done">
+      <button type="button" id="edAdd" class="round small" aria-label="Agregar">+</button>
+    </div>
+    <span class="lbl" data-i18n="radius">Avisarme a esta distancia</span>
+    <div class="seg" id="edRadius">
+      <button type="button" data-r="100">100 m</button>
+      <button type="button" data-r="200">200 m</button>
+      <button type="button" data-r="500">500 m</button>
+    </div>
+    <label class="check"><input type="checkbox" id="edRepeat"> <span data-i18n="repeat">Repetir cada vez que vuelva (clientes)</span></label>
+    <div class="row end">
+      <button type="button" id="edDel" class="ghost danger" data-i18n="delete">Borrar</button>
+      <button type="button" id="edCancel" class="ghost" data-i18n="cancel">Cancelar</button>
+      <button type="submit" class="primary" data-i18n="save">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<!-- Arrival checklist -->
+<div id="arrive" class="sheet" role="dialog" aria-modal="true">
+  <div class="card">
+    <p class="kicker" data-i18n="youArrived">Llegaste a</p>
+    <h1 id="arName"></h1>
+    <ul id="arTasks" class="checklist"></ul>
+    <div class="row end">
+      <button id="arLater" class="ghost" data-i18n="later">Después</button>
+      <button id="arDone" class="primary" data-i18n="ready">Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Did you get it? -->
+<div id="test" class="sheet" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 data-i18n="testTitle">¿Te llegó el aviso de prueba?</h2>
+    <p data-i18n="testText">Te acabo de mandar una notificación. Fijate arriba en la barra del celular.</p>
+    <div class="row end">
+      <button id="testNo" class="ghost" data-i18n="no">No me llegó</button>
+      <button id="testYes" class="primary" data-i18n="yes">Sí, me llegó</button>
+    </div>
+    <div id="testHelp" hidden>
+      <p class="small" data-i18n="testHelp">No pasa nada: igual te voy a avisar con sonido, vibración y esta pantalla mientras Pinby esté abierto. Para activar las notificaciones: tocá el candado al lado de la dirección, entrá a Permisos y activá Notificaciones.</p>
+      <button id="testOk" class="primary" data-i18n="ok">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
