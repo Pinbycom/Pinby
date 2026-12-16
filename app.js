@@ -217,8 +217,19 @@ function biasPoint() {
 async function suggest(q) {
   const seq = ++sugSeq, b = biasPoint();
   try {
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
-    const js = await r.json();
+    let js;
+    try {
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
+      if (!r.ok) throw 0;
+      js = await r.json();
+    } catch {
+      // Backup search service: places within about 15 km
+      const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&bounded=1&q=${encodeURIComponent(q)}`);
+      const arr = await r.json();
+      js = { features: arr.map(x => ({ geometry: { coordinates: [+x.lon, +x.lat] }, properties: { name: x.name, street: x.address?.road,
+        housenumber: x.address?.house_number, district: x.address?.suburb, city: x.address?.city || x.address?.town, state: x.address?.state } })) };
+    }
     if (seq !== sugSeq) return;
     const ref = me || b;
     sugItems = (js.features || []).map(f => {
