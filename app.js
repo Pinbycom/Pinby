@@ -16,7 +16,7 @@ const T = {
     pending: n => n === 1 ? '1 cosa pendiente' : n + ' cosas pendientes', allDone: 'Todo hecho',
     away: m => m < 1000 ? 'a ' + Math.round(m) + ' m' : 'a ' + (m / 1000).toFixed(1) + ' km',
     edit: 'Editar', tryIt: 'Probar',
-    watching: n => 'Vigilando ' + n + (n === 1 ? ' lugar' : ' lugares'),
+    watching: n => n + (n === 1 ? ' lugar activo' : ' lugares activos'), go: 'Ir', goTitle: '¿Con qué app querés ir?', goText: 'Te lleva por el camino más rápido según el tránsito.',
     screenOn: 'pantalla encendida', noGps: 'No encuentro tu ubicación', noPerm: 'Ubicación bloqueada', netErr: 'Sin conexión, probá de nuevo', noMap: 'Este navegador no puede mostrar el mapa. Probá con Chrome actualizado. Igual podés buscar una dirección arriba para crear un recordatorio.',
     locTitle: 'Necesito tu ubicación', locRetry: 'Probar de nuevo', close: 'Cerrar',
     locDenied: 'El navegador tiene bloqueada la ubicación para Pinby. Tocá el candado (o los ajustes) al lado de la dirección arriba, entrá a Permisos, poné Ubicación en Permitir y volvé a tocar Probar de nuevo.',
@@ -41,7 +41,7 @@ const T = {
     pending: n => n === 1 ? '1 thing to do' : n + ' things to do', allDone: 'All done',
     away: m => m < 1000 ? Math.round(m) + ' m away' : (m / 1000).toFixed(1) + ' km away',
     edit: 'Edit', tryIt: 'Test',
-    watching: n => 'Watching ' + n + (n === 1 ? ' place' : ' places'),
+    watching: n => n + (n === 1 ? ' active place' : ' active places'), go: 'Go', goTitle: 'Which app do you want to use?', goText: 'It takes you the fastest way based on traffic.',
     screenOn: 'screen on', noGps: "Can't find your location", noPerm: 'Location blocked', netErr: 'No connection, try again', noMap: "This browser can't show the map. Try an up-to-date Chrome. You can still search an address above to create a reminder.",
     locTitle: 'I need your location', locRetry: 'Try again', close: 'Close',
     locDenied: 'Your browser is blocking location for Pinby. Tap the lock (or settings) icon next to the address bar, open Permissions, set Location to Allow and tap Try again.',
@@ -146,17 +146,31 @@ function drawList() {
     <li>
       <div class="pinic ${n ? '' : 'done'}">${n || '✓'}</div>
       <div class="txt"><b>${esc(p.name)}</b><small>${esc(n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}</small></div>
+      <button data-go="${p.id}" class="go">${esc(t.go)}</button>
       <button data-try="${p.id}">${esc(t.tryIt)}</button>
       <button data-edit="${p.id}">${esc(t.edit)}</button>
     </li>`).join('');
 }
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const p = state.pins.find(x => x.id === (b.dataset.edit || b.dataset.try)); if (!p) return;
-  if (b.dataset.edit) openEditor(p);
+  const p = state.pins.find(x => x.id === (b.dataset.edit || b.dataset.try || b.dataset.go)); if (!p) return;
+  if (b.dataset.go) openGo(p);
+  else if (b.dataset.edit) openEditor(p);
   else { flyTo(p.lat, p.lng); arrive(p, true); }
 });
 function refresh() { drawPins(); drawList(); drawStatus(); }
+
+// ---------- Directions (Google Maps / Waze, with live traffic) ----------
+function openGo(p) {
+  const d = `${p.lat},${p.lng}`;
+  $('goGoogle').href = `https://www.google.com/maps/dir/?api=1&destination=${d}&travelmode=driving&dir_action=navigate`;
+  $('goWaze').href = `https://waze.com/ul?ll=${d}&navigate=yes`;
+  $('goName').textContent = p.name;
+  open('go');
+}
+$('goClose').addEventListener('click', () => close('go'));
+$('goGoogle').addEventListener('click', () => close('go'));
+$('goWaze').addEventListener('click', () => close('go'));
 
 // ---------- Editor ----------
 let editing = null, draftTasks = [], draftR = 200;
@@ -430,7 +444,7 @@ function drawStatus() {
     s.innerHTML = `<span class="dot"></span><span>${esc(t.gpsWait)}</span>`;
   } else {
     s.className = '';
-    s.innerHTML = `<span class="dot"></span><span>${esc(t.watching(active))}${lock ? ' · ' + esc(t.screenOn) : ''}</span>`;
+    s.innerHTML = `<span class="dot"></span><span>${esc(t.watching(active))}</span>`;
   }
   $('hint').hidden = state.pins.length > 0;
 }
