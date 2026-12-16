@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="pinby-icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,6 +22,7 @@
     <input id="q" type="search" data-i18n-ph="search" placeholder="Buscar dirección" autocomplete="off">
   </form>
 </header>
+<ul id="sug" hidden></ul>
 
 <div id="status" role="status"></div>
 <main id="map" aria-label="Mapa"></main>
@@ -101,9 +102,21 @@
   </div>
 </div>
 
+<!-- Location help -->
+<div id="lochelp" class="sheet" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 data-i18n="locTitle">Necesito tu ubicación</h2>
+    <p id="locText"></p>
+    <div class="row end">
+      <button id="locClose" class="ghost" data-i18n="close">Cerrar</button>
+      <button id="locRetry" class="primary" data-i18n="locRetry">Probar de nuevo</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 
-<script src="vendor/leaflet.js"></script>
+<script src="vendor/maplibre-gl-csp.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
