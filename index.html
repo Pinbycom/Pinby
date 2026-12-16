@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://nominatim.openstreetmap.org; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pinby</title>
 <meta name="description" content="Pinby: recordatorios que te avisan al llegar a un lugar.">
@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="pinby-icono-192.png">
 <link rel="apple-touch-icon" href="pinby-icono-192.png">
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,6 +21,7 @@
     <input id="q" type="search" data-i18n-ph="search" placeholder="Buscar dirección" autocomplete="off">
   </form>
 </header>
+<ul id="sug" hidden></ul>
 
 <div id="status" role="status"></div>
 <main id="map" aria-label="Mapa"></main>
@@ -100,9 +101,21 @@
   </div>
 </div>
 
+<!-- Location help -->
+<div id="lochelp" class="sheet" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 data-i18n="locTitle">Necesito tu ubicación</h2>
+    <p id="locText"></p>
+    <div class="row end">
+      <button id="locClose" class="ghost" data-i18n="close">Cerrar</button>
+      <button id="locRetry" class="primary" data-i18n="locRetry">Probar de nuevo</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 
-<script src="vendor/leaflet.js"></script>
+<script src="vendor/maplibre-gl-csp.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -17,7 +17,10 @@ const T = {
     away: m => m < 1000 ? 'a ' + Math.round(m) + ' m' : 'a ' + (m / 1000).toFixed(1) + ' km',
     edit: 'Editar', tryIt: 'Probar',
     watching: n => 'Vigilando ' + n + (n === 1 ? ' lugar' : ' lugares'),
-    screenOn: 'pantalla encendida', noGps: 'Sin ubicación: activá el GPS y el permiso', gpsWait: 'Buscando tu ubicación…',
+    screenOn: 'pantalla encendida', noGps: 'No encuentro tu ubicación', noPerm: 'Ubicación bloqueada', netErr: 'Sin conexión, probá de nuevo', noMap: 'Este navegador no puede mostrar el mapa. Probá con Chrome actualizado. Igual podés buscar una dirección arriba para crear un recordatorio.',
+    locTitle: 'Necesito tu ubicación', locRetry: 'Probar de nuevo', close: 'Cerrar',
+    locDenied: 'El navegador tiene bloqueada la ubicación para Pinby. Tocá el candado (o los ajustes) al lado de la dirección arriba, entrá a Permisos, poné Ubicación en Permitir y volvé a tocar Probar de nuevo.',
+    locOff: 'No pude encontrarte. Fijate que la ubicación (GPS) del celular esté prendida y probá de nuevo. En computadora puede no funcionar: probalo en el celular.', gpsWait: 'Buscando tu ubicación…',
     activate: 'Activar', needTask: 'Agregá al menos una cosa para hacer', saved: 'Guardado',
     notFound: 'No encontré esa dirección', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
     arrivedNotif: name => 'Llegaste a ' + name, deleted: 'Lugar borrado', allDoneToast: '¡Todo hecho en este lugar!',
@@ -39,7 +42,10 @@ const T = {
     away: m => m < 1000 ? Math.round(m) + ' m away' : (m / 1000).toFixed(1) + ' km away',
     edit: 'Edit', tryIt: 'Test',
     watching: n => 'Watching ' + n + (n === 1 ? ' place' : ' places'),
-    screenOn: 'screen on', noGps: 'No location: turn on GPS and allow it', gpsWait: 'Finding your location…',
+    screenOn: 'screen on', noGps: "Can't find your location", noPerm: 'Location blocked', netErr: 'No connection, try again', noMap: "This browser can't show the map. Try an up-to-date Chrome. You can still search an address above to create a reminder.",
+    locTitle: 'I need your location', locRetry: 'Try again', close: 'Close',
+    locDenied: 'Your browser is blocking location for Pinby. Tap the lock (or settings) icon next to the address bar, open Permissions, set Location to Allow and tap Try again.',
+    locOff: "I couldn't find you. Check that your phone's location (GPS) is on and try again. On a computer it may not work: try it on your phone.", gpsWait: 'Finding your location…',
     activate: 'Turn on', needTask: 'Add at least one thing to do', saved: 'Saved',
     notFound: "Couldn't find that address", testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
     arrivedNotif: name => 'You arrived at ' + name, deleted: 'Place deleted', allDoneToast: 'All done here!',
@@ -80,25 +86,56 @@ function toast(msg) {
 const open = id => $(id).classList.add('open');
 const close = id => $(id).classList.remove('open');
 
-// ---------- Map ----------
-const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([-34.6037, -58.3816], 13);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19, attribution: '© OpenStreetMap'
-}).addTo(map);
+// ---------- Map (modern vector map: MapLibre + OpenFreeMap) ----------
+let map, mapOk = true;
+try {
+  maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js');
+  map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [-58.3816, -34.6037], zoom: 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+  });
+  map.touchZoomRotate.disableRotation();
+} catch (err) {
+  // No WebGL (very old phone or locked-down browser): keep the app working without the map
+  mapOk = false;
+  $('map').innerHTML = `<p class="nomap">${esc(t.noMap)}</p>`;
+  let c = { lat: -34.6037, lng: -58.3816 };
+  map = { on() {}, flyTo(o) { c = { lng: o.center[0], lat: o.center[1] }; }, getCenter: () => c, getZoom: () => 12 };
+}
+let mapReady = false;
+map.on('load', () => {
+  mapReady = true;
+  map.addSource('radii', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'radii-fill', type: 'fill', source: 'radii', paint: { 'fill-color': ['get', 'c'], 'fill-opacity': .12 } });
+  map.addLayer({ id: 'radii-line', type: 'line', source: 'radii', paint: { 'line-color': ['get', 'c'], 'line-width': 2 } });
+  map.addSource('acc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'acc-fill', type: 'fill', source: 'acc', paint: { 'fill-color': '#2f7bff', 'fill-opacity': .12 } });
+  drawPins();
+});
+const flyTo = (lat, lng, zoom = 16) => map.flyTo({ center: [lng, lat], zoom: Math.max(zoom, map.getZoom()), speed: 1.6 });
+function circle(lat, lng, r, props) {
+  const pts = [], k = r / 6371000;
+  for (let i = 0; i <= 64; i++) {
+    const a = i / 64 * 2 * Math.PI;
+    pts.push([lng + (k * Math.sin(a) * 180 / Math.PI) / Math.cos(lat * Math.PI / 180), lat + k * Math.cos(a) * 180 / Math.PI]);
+  }
+  return { type: 'Feature', properties: props || {}, geometry: { type: 'Polygon', coordinates: [pts] } };
+}
 const pinSvg = (fill) => `<svg class="pinby-marker" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg"><path d="M17 43C17 43 32 27 32 16.5A15 15 0 0 0 2 16.5C2 27 17 43 17 43Z" fill="${fill}" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="16" r="6" fill="#FF6B5B" stroke="#fff" stroke-width="2"/></svg>`;
-const iconOn = L.divIcon({ html: pinSvg('#1B2B6B'), className: '', iconSize: [34, 44], iconAnchor: [17, 43] });
-const iconOff = L.divIcon({ html: pinSvg('#9aa3c0'), className: '', iconSize: [34, 44], iconAnchor: [17, 43] });
-const meIcon = L.divIcon({ html: '<div class="me-dot"></div>', className: '', iconSize: [18, 18], iconAnchor: [9, 9] });
-const layers = L.layerGroup().addTo(map);
-let meMarker = null, me = null, followed = false;
+let markers = [], meMarker = null, me = null, followed = false;
 
 function drawPins() {
-  layers.clearLayers();
+  markers.forEach(m => m.remove()); markers = [];
   for (const p of state.pins) {
     const on = pending(p) > 0;
-    L.circle([p.lat, p.lng], { radius: p.r, color: on ? '#1B2B6B' : '#9aa3c0', weight: 1.5, fillOpacity: .08 }).addTo(layers);
-    L.marker([p.lat, p.lng], { icon: on ? iconOn : iconOff }).addTo(layers).on('click', () => openEditor(p));
+    const el = document.createElement('div');
+    el.innerHTML = pinSvg(on ? '#1B2B6B' : '#9aa3c0');
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', e => { e.stopPropagation(); openEditor(p); });
+    if (mapOk) markers.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map));
   }
+  if (mapReady) map.getSource('radii').setData({ type: 'FeatureCollection',
+    features: state.pins.map(p => circle(p.lat, p.lng, p.r, { c: pending(p) ? '#1B2B6B' : '#9aa3c0' })) });
 }
 
 // ---------- List ----------
@@ -122,7 +159,7 @@ $('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const p = state.pins.find(x => x.id === (b.dataset.edit || b.dataset.try)); if (!p) return;
   if (b.dataset.edit) openEditor(p);
-  else { map.setView([p.lat, p.lng], 16); arrive(p, true); }
+  else { flyTo(p.lat, p.lng); arrive(p, true); }
 });
 function refresh() { drawPins(); drawList(); drawStatus(); }
 
@@ -171,24 +208,67 @@ $('edForm').addEventListener('submit', e => {
   if (me) check(me);
   if (isNew && !state.testOk) runTest();
 });
-map.on('click', e => { if (!document.querySelector('.sheet.open')) openEditor(null, e.latlng); });
+map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) openEditor(null, { lat: e.lngLat.lat, lng: e.lngLat.lng }); });
 
-// ---------- Search ----------
-$('search').addEventListener('submit', async e => {
-  e.preventDefault();
-  const q = $('q').value.trim(); if (!q) return;
-  $('q').blur();
+// ---------- Search with suggestions near you (Photon / OpenStreetMap) ----------
+let sugTimer, sugSeq = 0, sugItems = [];
+const sugEl = $('sug');
+function hideSug() { sugEl.hidden = true; }
+function biasPoint() {
+  // Share only a rough point (about 1 km) with the search service, never the exact position
+  const c = me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
+  return { lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100 };
+}
+async function suggest(q) {
+  const seq = ++sugSeq, b = biasPoint();
   try {
-    // Only share a rough area (about 10 km) with the address search service, never the exact position
-    const rl = Math.round(me?.lat * 10) / 10, rg = Math.round(me?.lng * 10) / 10;
-    const near = me ? `&viewbox=${rg - .5},${rl + .5},${rg + .5},${rl - .5}` : '';
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=${lang}${near}&q=${encodeURIComponent(q)}`);
-    const [hit] = await r.json();
-    if (!hit) return toast(t.notFound);
-    map.setView([+hit.lat, +hit.lon], 17);
-    openEditor(null, { lat: +hit.lat, lng: +hit.lon });
-    $('edName').value = q;
-  } catch { toast(t.notFound); }
+    let js;
+    try {
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
+      if (!r.ok) throw 0;
+      js = await r.json();
+    } catch {
+      // Backup search service: places within about 15 km
+      const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&bounded=1&q=${encodeURIComponent(q)}`);
+      const arr = await r.json();
+      js = { features: arr.map(x => ({ geometry: { coordinates: [+x.lon, +x.lat] }, properties: { name: x.name, street: x.address?.road,
+        housenumber: x.address?.house_number, district: x.address?.suburb, city: x.address?.city || x.address?.town, state: x.address?.state } })) };
+    }
+    if (seq !== sugSeq) return;
+    const ref = me || b;
+    sugItems = (js.features || []).map(f => {
+      const pr = f.properties || {}, [lng, lat] = f.geometry.coordinates;
+      const street = [pr.street, pr.housenumber].filter(Boolean).join(' ');
+      const name = pr.name || street || pr.city || q;
+      const sub = [pr.name ? street : '', pr.district || pr.locality, pr.city, pr.state].filter(Boolean)
+        .filter((v, i, a) => a.indexOf(v) === i).join(', ');
+      return { name, sub, lat, lng, d: dist(ref.lat, ref.lng, lat, lng) };
+    }).sort((x, y) => x.d - y.d).slice(0, 6);
+    if (!sugItems.length) { sugEl.innerHTML = `<li class="none">${esc(t.notFound)}</li>`; sugEl.hidden = false; return; }
+    sugEl.innerHTML = sugItems.map((x, i) => `<li><button type="button" data-s="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small><em>${esc(t.away(x.d).replace(/^a /, ''))}</em></button></li>`).join('');
+    sugEl.hidden = false;
+  } catch { if (seq === sugSeq) { sugEl.innerHTML = `<li class="none">${esc(t.netErr)}</li>`; sugEl.hidden = false; } }
+}
+$('q').addEventListener('input', () => {
+  clearTimeout(sugTimer);
+  const q = $('q').value.trim();
+  if (q.length < 2) { hideSug(); return; }
+  sugTimer = setTimeout(() => suggest(q), 300);
+});
+$('q').addEventListener('focus', () => { if (sugItems.length && $('q').value.trim().length > 1) sugEl.hidden = false; });
+sugEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = sugItems[+b.dataset.s]; if (!x) return;
+  hideSug(); $('q').blur();
+  flyTo(x.lat, x.lng, 17);
+  openEditor(null, { lat: x.lat, lng: x.lng });
+  $('edName').value = x.name;
+});
+$('search').addEventListener('submit', e => {
+  e.preventDefault();
+  if (sugItems.length && !sugEl.hidden) sugEl.querySelector('button')?.click();
+  else { const q = $('q').value.trim(); if (q.length > 1) suggest(q); }
 });
 
 // ---------- Alerts: notification + sound + vibration + screen ----------
@@ -277,25 +357,61 @@ function check(pos) {
     }
   }
 }
-let lastListDraw = 0;
+let lastListDraw = 0, gpsErr = 0;
 function onPos(g) {
   me = { lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy };
-  gpsOk = true;
-  if (!meMarker) meMarker = L.marker([me.lat, me.lng], { icon: meIcon, interactive: false, zIndexOffset: 1000 }).addTo(map);
-  else meMarker.setLatLng([me.lat, me.lng]);
-  if (!followed) { followed = true; map.setView([me.lat, me.lng], 16); }
+  gpsOk = true; gpsErr = 0;
+  if (!mapOk) {} else if (!meMarker) {
+    const el = document.createElement('div'); el.className = 'me-dot';
+    meMarker = new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
+  } else meMarker.setLngLat([me.lng, me.lat]);
+  if (mapReady) map.getSource('acc').setData({ type: 'FeatureCollection', features: me.acc < 2000 ? [circle(me.lat, me.lng, me.acc)] : [] });
+  if (!followed) { followed = true; flyTo(me.lat, me.lng, 16); }
   check(me);
   if (Date.now() - lastListDraw > 5000) { lastListDraw = Date.now(); drawList(); }
   drawStatus();
 }
-function onErr() { gpsOk = false; drawStatus(); }
-let watchId = null;
-function startWatch() {
-  if (!navigator.geolocation || watchId != null) return;
-  gpsOk = gpsOk ?? null; drawStatus();
-  watchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+let watchId = null, lowAcc = false;
+function onErr(e) {
+  gpsOk = false; gpsErr = e && e.code || 2;
+  // If precise GPS fails or is slow, try again with network location
+  if (gpsErr !== 1 && !lowAcc) { lowAcc = true; restartWatch(); return; }
+  drawStatus();
+  if (gpsErr === 1) showLocHelp();
 }
-$('me').addEventListener('click', () => { if (me) map.setView([me.lat, me.lng], 16); else startWatch(); });
+function restartWatch() {
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; startWatch();
+}
+function startWatch() {
+  if (!navigator.geolocation) { gpsOk = false; gpsErr = 2; drawStatus(); return; }
+  if (watchId != null) return;
+  if (gpsOk !== true) { gpsOk = null; drawStatus(); }
+  watchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: !lowAcc, maximumAge: 10000, timeout: lowAcc ? 30000 : 15000 });
+}
+// Ask for location and wait for the answer (so it doesn't clash with the notifications prompt)
+function askLocation() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(false);
+    navigator.geolocation.getCurrentPosition(g => { onPos(g); res(true); }, e => { gpsErr = e.code; res(e.code !== 1); },
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 });
+  });
+}
+function showLocHelp() {
+  $('locText').textContent = gpsErr === 1 ? t.locDenied : t.locOff;
+  open('lochelp');
+}
+async function locate() {
+  if (me) { flyTo(me.lat, me.lng, 16); return; }
+  gpsOk = null; drawStatus();
+  lowAcc = false;
+  const ok = await askLocation();
+  if (!ok || gpsErr === 1) { gpsOk = false; drawStatus(); showLocHelp(); return; }
+  restartWatch();
+}
+$('me').addEventListener('click', locate);
+$('locRetry').addEventListener('click', () => { close('lochelp'); locate(); });
+$('locClose').addEventListener('click', () => close('lochelp'));
 
 // Keep screen on so the browser keeps reading the GPS
 let lock = null;
@@ -312,8 +428,8 @@ function drawStatus() {
   const active = state.pins.filter(p => pending(p) || p.repeat).length;
   if (gpsOk === false) {
     s.className = 'off';
-    s.innerHTML = `<span class="dot"></span><span>${esc(t.noGps)}</span><button id="stAct">${esc(t.activate)}</button>`;
-    $('stAct').onclick = () => { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; startWatch(); };
+    s.innerHTML = `<span class="dot"></span><span>${esc(gpsErr === 1 ? t.noPerm : t.noGps)}</span><button id="stAct">${esc(t.activate)}</button>`;
+    $('stAct').onclick = locate;
   } else if (gpsOk === null) {
     s.className = 'off';
     s.innerHTML = `<span class="dot"></span><span>${esc(t.gpsWait)}</span>`;
@@ -329,12 +445,13 @@ async function begin() {
   close('welcome');
   state.started = true; save();
   unlockAudio();
-  startWatch();
   keepAwake();
+  await locate();
   if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
 }
 $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 refresh();
 }
