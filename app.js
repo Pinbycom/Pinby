@@ -17,7 +17,7 @@ const T = {
     away: m => m < 1000 ? 'a ' + Math.round(m) + ' m' : 'a ' + (m / 1000).toFixed(1) + ' km',
     edit: 'Editar', tryIt: 'Probar',
     watching: n => 'Vigilando ' + n + (n === 1 ? ' lugar' : ' lugares'),
-    screenOn: 'pantalla encendida', noGps: 'No encuentro tu ubicación', noPerm: 'Ubicación bloqueada', netErr: 'Sin conexión, probá de nuevo',
+    screenOn: 'pantalla encendida', noGps: 'No encuentro tu ubicación', noPerm: 'Ubicación bloqueada', netErr: 'Sin conexión, probá de nuevo', noMap: 'Este navegador no puede mostrar el mapa. Probá con Chrome actualizado. Igual podés buscar una dirección arriba para crear un recordatorio.',
     locTitle: 'Necesito tu ubicación', locRetry: 'Probar de nuevo', close: 'Cerrar',
     locDenied: 'El navegador tiene bloqueada la ubicación para Pinby. Tocá el candado (o los ajustes) al lado de la dirección arriba, entrá a Permisos, poné Ubicación en Permitir y volvé a tocar Probar de nuevo.',
     locOff: 'No pude encontrarte. Fijate que la ubicación (GPS) del celular esté prendida y probá de nuevo. En computadora puede no funcionar: probalo en el celular.', gpsWait: 'Buscando tu ubicación…',
@@ -42,7 +42,7 @@ const T = {
     away: m => m < 1000 ? Math.round(m) + ' m away' : (m / 1000).toFixed(1) + ' km away',
     edit: 'Edit', tryIt: 'Test',
     watching: n => 'Watching ' + n + (n === 1 ? ' place' : ' places'),
-    screenOn: 'screen on', noGps: "Can't find your location", noPerm: 'Location blocked', netErr: 'No connection, try again',
+    screenOn: 'screen on', noGps: "Can't find your location", noPerm: 'Location blocked', netErr: 'No connection, try again', noMap: "This browser can't show the map. Try an up-to-date Chrome. You can still search an address above to create a reminder.",
     locTitle: 'I need your location', locRetry: 'Try again', close: 'Close',
     locDenied: 'Your browser is blocking location for Pinby. Tap the lock (or settings) icon next to the address bar, open Permissions, set Location to Allow and tap Try again.',
     locOff: "I couldn't find you. Check that your phone's location (GPS) is on and try again. On a computer it may not work: try it on your phone.", gpsWait: 'Finding your location…',
@@ -82,12 +82,21 @@ const open = id => $(id).classList.add('open');
 const close = id => $(id).classList.remove('open');
 
 // ---------- Map (modern vector map: MapLibre + OpenFreeMap) ----------
-maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js');
-const map = new maplibregl.Map({
-  container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
-  center: [-58.3816, -34.6037], zoom: 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
-});
-map.touchZoomRotate.disableRotation();
+let map, mapOk = true;
+try {
+  maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js');
+  map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: [-58.3816, -34.6037], zoom: 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+  });
+  map.touchZoomRotate.disableRotation();
+} catch (err) {
+  // No WebGL (very old phone or locked-down browser): keep the app working without the map
+  mapOk = false;
+  $('map').innerHTML = `<p class="nomap">${esc(t.noMap)}</p>`;
+  let c = { lat: -34.6037, lng: -58.3816 };
+  map = { on() {}, flyTo(o) { c = { lng: o.center[0], lat: o.center[1] }; }, getCenter: () => c, getZoom: () => 12 };
+}
 let mapReady = false;
 map.on('load', () => {
   mapReady = true;
@@ -118,7 +127,7 @@ function drawPins() {
     el.innerHTML = pinSvg(on ? '#1B2B6B' : '#9aa3c0');
     el.style.cursor = 'pointer';
     el.addEventListener('click', e => { e.stopPropagation(); openEditor(p); });
-    markers.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map));
+    if (mapOk) markers.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map));
   }
   if (mapReady) map.getSource('radii').setData({ type: 'FeatureCollection',
     features: state.pins.map(p => circle(p.lat, p.lng, p.r, { c: pending(p) ? '#1B2B6B' : '#9aa3c0' })) });
@@ -336,7 +345,7 @@ let lastListDraw = 0, gpsErr = 0;
 function onPos(g) {
   me = { lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy };
   gpsOk = true; gpsErr = 0;
-  if (!meMarker) {
+  if (!mapOk) {} else if (!meMarker) {
     const el = document.createElement('div'); el.className = 'me-dot';
     meMarker = new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
   } else meMarker.setLngLat([me.lng, me.lat]);
