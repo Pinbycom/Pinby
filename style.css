@@ -148,3 +148,22 @@ textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);
 .notes p{margin:8px 0 0;white-space:pre-wrap}
 .notes[hidden]{display:none}
 #list li[data-edit]{cursor:pointer}
+
+/* guided tour */
+#tour{position:fixed;inset:0;z-index:1200}
+#tour[hidden]{display:none}
+#spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(14,22,56,.72);transition:all .35s ease;pointer-events:none;outline:3px solid var(--coral);outline-offset:2px}
+#tip{position:fixed;left:12px;right:12px;max-width:440px;margin:0 auto;background:#fff;border-radius:18px;padding:16px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.3);transition:top .35s ease}
+#tip b{display:block;font-size:19px;margin-bottom:4px}
+#tip p{margin:0 0 10px;font-size:16px}
+.tiprow{display:flex;align-items:center;gap:6px}
+#tipDots{flex:1;display:flex;gap:5px}
+#tipDots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+#tipDots i.on{background:var(--coral);width:18px;border-radius:4px}
+#tipSkip{min-height:44px;padding:0 12px}
+#tipNext{min-height:44px}
+.demo-pin{position:fixed;z-index:1201;pointer-events:none;animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-60px);opacity:0}to{transform:none;opacity:1}}
+#list li.again{border:0;justify-content:center;padding-top:14px}
+#list li.again button{background:none;color:var(--blue);text-decoration:underline;font-weight:600}
+@media(prefers-reduced-motion:reduce){#spot,#tip{transition:none}.demo-pin{animation:none}}

@@ -153,6 +153,18 @@
 
 <div id="toast" role="status"></div>
 
+<!-- Guided tour -->
+<div id="tour" hidden>
+  <div id="spot"></div>
+  <div id="tip" role="dialog" aria-live="polite">
+    <b id="tipTitle"></b>
+    <p id="tipText"></p>
+    <div class="tiprow"><span id="tipDots"></span>
+      <button id="tipSkip" class="ghost" data-i18n="tourSkip">Omitir</button>
+      <button id="tipNext" class="primary" data-i18n="tourNext">Siguiente</button></div>
+  </div>
+</div>
+
 <script src="vendor/maplibre-gl-csp.js"></script>
 <script src="app.js"></script>
 </body>

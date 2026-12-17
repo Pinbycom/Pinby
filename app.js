@@ -30,6 +30,20 @@ const T = {
     days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
     types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
     every: d => 'Los ' + d, everyVisit: 'Cada visita', notToday: 'Hoy no toca',
+
+    tourSkip: 'Omitir', tourNext: 'Siguiente', tourDone: '¡Empezar!', tourAgain: 'Ver cómo se usa',
+    tour: [
+      ['Buscá un lugar', 'Escribí una dirección o un negocio, por ejemplo "YPF", y elegí el más cercano.'],
+      ['O tocá el mapa', 'Tocá justo donde querés el recordatorio. Ahí aparece tu pin.'],
+      ['Anotá qué tenés que hacer', 'Ponele nombre al lugar y sumá las tareas, una por una. Mirá cómo se carga.'],
+      ['Elegí tipo y repetición', 'Cliente, comercio, casa... y si las tareas se repiten en cada visita o ciertos días. Abajo tenés Notas para teléfono u horario.'],
+      ['Al llegar, te aviso', 'Cuando entrás a la zona del pin, te salta esta lista para ir tildando.'],
+      ['Tus lugares', 'Acá ves todos tus lugares. Con "Ir" te lleva Google Maps o Waze por el camino más rápido.'],
+      ['Tu historial', 'Lo que cumpliste, día por día, y tu racha.'],
+      ['Tus avisos', 'En la campanita te llega el resumen de cada semana y tus logros.'],
+      ['Dejá Pinby abierto', 'Para que te avise, Pinby tiene que estar abierto mientras andás. Acá ves cuántos lugares están activos.']
+    ],
+    demoName: 'Almacén de Rosa', demoTasks: ['Cobrar factura', 'Bajar mercadería', 'Entregar cuenta corriente'],
     inboxTitle: 'Avisos', welcomeTitle: '¡Bienvenido a Pinby!', welcomeMsg: 'Acá vas a ver el resumen de cada semana y tus logros.', inboxEmpty: 'Acá vas a ver el resumen de cada semana y tus logros.',
     thisWeek: 'Esta semana', tasksDone: n => n === 1 ? 'tarea cumplida' : 'tareas cumplidas', places: n => n === 1 ? 'lugar' : 'lugares',
     streak: n => n === 1 ? 'día de racha' : 'días de racha',
@@ -68,6 +82,20 @@ const T = {
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
     types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
     every: d => d, everyVisit: 'Every visit', notToday: 'Not today',
+
+    tourSkip: 'Skip', tourNext: 'Next', tourDone: "Let's go!", tourAgain: 'How to use it',
+    tour: [
+      ['Search for a place', 'Type an address or a business, for example "Shell", and pick the closest one.'],
+      ['Or tap the map', 'Tap right where you want the reminder. Your pin appears there.'],
+      ['Write what you need to do', 'Name the place and add the tasks, one by one. Watch how it works.'],
+      ['Pick type and repeat', 'Client, store, home... and whether tasks repeat every visit or on some days. Below there are Notes for phone or hours.'],
+      ["When you arrive, I'll remind you", 'When you enter the pin area, this list pops up so you can check things off.'],
+      ['Your places', 'All your places are here. "Go" opens Google Maps or Waze with the fastest route.'],
+      ['Your history', 'What you got done, day by day, and your streak.'],
+      ['Your notifications', 'The bell gets your weekly summary and your achievements.'],
+      ['Keep Pinby open', 'To remind you, Pinby must be open while you move around. Here you see how many places are active.']
+    ],
+    demoName: "Rosa's store", demoTasks: ['Collect payment', 'Unload goods', 'Hand over statement'],
     inboxTitle: 'Notifications', welcomeTitle: 'Welcome to Pinby!', welcomeMsg: "Here you'll see your weekly summary and your achievements.", inboxEmpty: "Here you'll see your weekly summary and your achievements.",
     thisWeek: 'This week', tasksDone: n => n === 1 ? 'task done' : 'tasks done', places: n => n === 1 ? 'place' : 'places',
     streak: n => n === 1 ? 'day streak' : 'day streak',
@@ -229,7 +257,8 @@ function drawPins() {
 // ---------- List ----------
 function drawList() {
   const ul = $('list');
-  if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>`; return; }
+  const again = `<li class="again"><button id="tourAgain" type="button">${esc(t.tourAgain)}</button></li>`;
+  if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>` + again; return; }
   const rows = state.pins.map(p => {
     const n = activeToday(p) ? pending(p) : 0;
     const d = me ? dist(me.lat, me.lng, p.lat, p.lng) : null;
@@ -242,7 +271,7 @@ function drawList() {
       <div class="txt"><b>${esc(p.name)}</b><small>${esc(!activeToday(p) ? t.notToday : n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}${repTxt(p) ? ' · ' + esc(repTxt(p)) : ''}</small></div>
       <button data-go="${p.id}" class="go">${esc(t.go)}</button>
       <button data-try="${p.id}">${esc(t.tryIt)}</button>
-    </li>`).join('');
+    </li>`).join('') + again;
 }
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button,li[data-edit]'); if (!b) return;
@@ -608,6 +637,71 @@ function drawStatus() {
   $('hint').hidden = state.pins.length > 0;
 }
 
+
+// ---------- Guided tour (first visit, can be replayed) ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let tourStep = -1, tourRun = 0, demoMarker = null;
+const tourSteps = [
+  { el: () => $('search') },
+  { el: () => $('map'), area: () => { const r = $('map').getBoundingClientRect(); const c = { x: r.left + r.width / 2, y: r.top + r.height * .4 }; return { left: c.x - 70, top: c.y - 70, width: 140, height: 140 }; },
+    enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .4 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
+  { el: () => $('edForm'), enter: async run => {
+      demoMarker?.remove(); demoMarker = null;
+      openEditor(null, map.getCenter()); $('edName').blur(); $('edNew').blur();
+      for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(45); }
+      for (const task of t.demoTasks) {
+        for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(35); }
+        await sleep(250); if (run !== tourRun) return; addTask(); $('edNew').blur();
+      }
+    } },
+  { el: () => $('edType'), enter: () => { draftType = 'shop'; draftRep = 'days'; draftDays = [1, 4]; drawDraft(); $('edType').scrollIntoView({ block: 'center' }); },
+    area: () => { const a = $('edType').getBoundingClientRect(), b = $('edDays').getBoundingClientRect(); return { left: a.left, top: a.top, width: a.width, height: b.bottom - a.top }; } },
+  { el: () => document.querySelector('#arrive .card'), enter: () => {
+      close('editor');
+      $('arName').textContent = t.demoName;
+      $('arTasks').innerHTML = t.demoTasks.map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
+      $('arNotesBox').hidden = true; open('arrive');
+    } },
+  { el: () => $('panel'), enter: () => { close('arrive'); showTab(false); } },
+  { el: () => $('tabHist') },
+  { el: () => $('bell') },
+  { el: () => $('status') }
+];
+function placeTour() {
+  const st = tourSteps[tourStep]; if (!st) return;
+  const target = st.el(); if (!target) return;
+  const r = st.area ? st.area() : target.getBoundingClientRect(), pad = 6;
+  const sp = $('spot');
+  Object.assign(sp.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+  const tip = $('tip'), H = innerHeight, below = r.top + r.height + pad + 16, th = tip.offsetHeight;
+  tip.style.top = (below + th < H - 10 ? below : Math.max(10, r.top - pad - 16 - th)) + 'px';
+  if (below + th >= H - 10 && r.top - pad - 16 - th < 10) tip.style.top = (H - th - 16) + 'px';
+}
+async function showTour(i) {
+  tourStep = i; const run = ++tourRun;
+  const [title, text] = t.tour[i];
+  $('tipTitle').textContent = title; $('tipText').textContent = text;
+  $('tipDots').innerHTML = t.tour.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+  $('tipNext').textContent = i === t.tour.length - 1 ? t.tourDone : t.tourNext;
+  $('tour').hidden = false;
+  const st = tourSteps[i];
+  const p = st.enter ? st.enter(run) : null;
+  await sleep(60); placeTour();
+  if (p) { const iv = setInterval(placeTour, 120); await p; clearInterval(iv); placeTour(); }
+}
+function endTour() {
+  tourRun++; tourStep = -1; $('tour').hidden = true;
+  demoMarker?.remove(); demoMarker = null;
+  close('editor'); close('arrive'); showTab(false);
+  state.toured = true; save();
+  if (!state.started) open('welcome');
+}
+function startTour() { close('welcome'); hideSug(); showTour(0); }
+$('tipNext').addEventListener('click', () => tourStep >= t.tour.length - 1 ? endTour() : showTour(tourStep + 1));
+$('tipSkip').addEventListener('click', endTour);
+addEventListener('resize', placeTour);
+$('list').addEventListener('click', e => { if (e.target.closest('#tourAgain')) startTour(); });
+
 // ---------- Start ----------
 async function begin() {
   close('welcome');
@@ -619,6 +713,7 @@ async function begin() {
 }
 $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
+if (!state.toured) setTimeout(startTour, 400);
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 resetRepeats(); weeklyCheck();
