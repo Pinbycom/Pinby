@@ -1,5 +1,5 @@
 // Pinby service worker: offline cache + notification clicks
-const CACHE = 'pinby-v5';
+const CACHE = 'pinby-v7';
 const FILES = ['./', 'index.html', 'app.js', 'style.css', 'manifest.json',
   'vendor/maplibre-gl-csp.js', 'vendor/maplibre-gl-csp-worker.js', 'vendor/maplibre-gl.css', 'pinby-icono-192.png', 'pinby-icono-512.png'];
 
