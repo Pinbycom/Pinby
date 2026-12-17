@@ -30,6 +30,30 @@ const T = {
     days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
     types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
     every: d => 'Los ' + d, everyVisit: 'Cada visita', notToday: 'Hoy no toca',
+
+    tourSkip: 'Omitir', tourNext: 'Siguiente', tourDone: '¡Empezar!', tourAgain: 'Ver cómo se usa',
+    tour: [
+      ['Buscá un lugar', 'Escribí una dirección o un negocio, por ejemplo "YPF", y elegí el más cercano.'],
+      ['O tocá el mapa', 'Tocá justo donde querés el recordatorio. Ahí aparece tu pin.'],
+      ['Anotá qué tenés que hacer', 'Ponele nombre al lugar y sumá las tareas, una por una. Mirá cómo se carga.'],
+      ['Elegí tipo y repetición', 'Cliente, comercio, casa... y si las tareas se repiten en cada visita o ciertos días. Abajo tenés Notas para teléfono u horario.'],
+      ['Al llegar, te aviso', 'Cuando entrás a la zona del pin, te salta esta lista para ir tildando.'],
+      ['Tus lugares', 'Acá ves todos tus lugares. Con "Ir" te lleva Google Maps o Waze por el camino más rápido.'],
+      ['Tu historial', 'Lo que cumpliste, día por día, y tu racha.'],
+      ['Tus avisos', 'En la campanita te llega el resumen de cada semana y tus logros.'],
+      ['Dejá Pinby abierto', 'Para que te avise, Pinby tiene que estar abierto mientras andás. Acá ves cuántos lugares están activos.']
+    ],
+    demoName: 'Almacén de Rosa', demoTasks: ['Cobrar factura', 'Bajar mercadería', 'Entregar cuenta corriente'],
+
+    acctTitle: 'Tu cuenta', acctIntro: 'Creá tu cuenta con tu mail: tus lugares quedan guardados aunque cambies de celular.',
+    email: 'Tu mail', emailEx: 'nombre@mail.com', sendCode: 'Mandarme un código', later2: 'Ahora no',
+    privacyOk: 'Acepto la', privacyLink: 'política de privacidad', needPrivacy: 'Aceptá la política de privacidad para seguir',
+    badEmail: 'Revisá el mail, parece que falta algo', codeSent: m => `Te mandamos un código a ${m}. Escribilo acá:`,
+    code: 'Código', verify: 'Entrar', badCode: 'El código no es correcto o venció. Probá de nuevo.', otherEmail: 'Usar otro mail',
+    signedAs: m => `Entraste como ${m}`, synced: 'Tus lugares están guardados en tu cuenta.', syncing: 'Guardando…',
+    syncErr: 'No se pudo guardar ahora. Lo intento de nuevo cuando haya conexión.',
+    signOut: 'Cerrar sesión', delAcct: 'Borrar mi cuenta', delAsk: 'Tocá de nuevo para borrar tu cuenta y todos tus datos',
+    delDone: 'Cuenta borrada', soon: 'Las cuentas llegan muy pronto.', welcomeBack: 'Listo, ya entraste', sendErr: 'No pude mandar el código. Probá en un rato.',
     inboxTitle: 'Avisos', welcomeTitle: '¡Bienvenido a Pinby!', welcomeMsg: 'Acá vas a ver el resumen de cada semana y tus logros.', inboxEmpty: 'Acá vas a ver el resumen de cada semana y tus logros.',
     thisWeek: 'Esta semana', tasksDone: n => n === 1 ? 'tarea cumplida' : 'tareas cumplidas', places: n => n === 1 ? 'lugar' : 'lugares',
     streak: n => n === 1 ? 'día de racha' : 'días de racha',
@@ -68,6 +92,30 @@ const T = {
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
     types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
     every: d => d, everyVisit: 'Every visit', notToday: 'Not today',
+
+    tourSkip: 'Skip', tourNext: 'Next', tourDone: "Let's go!", tourAgain: 'How to use it',
+    tour: [
+      ['Search for a place', 'Type an address or a business, for example "Shell", and pick the closest one.'],
+      ['Or tap the map', 'Tap right where you want the reminder. Your pin appears there.'],
+      ['Write what you need to do', 'Name the place and add the tasks, one by one. Watch how it works.'],
+      ['Pick type and repeat', 'Client, store, home... and whether tasks repeat every visit or on some days. Below there are Notes for phone or hours.'],
+      ["When you arrive, I'll remind you", 'When you enter the pin area, this list pops up so you can check things off.'],
+      ['Your places', 'All your places are here. "Go" opens Google Maps or Waze with the fastest route.'],
+      ['Your history', 'What you got done, day by day, and your streak.'],
+      ['Your notifications', 'The bell gets your weekly summary and your achievements.'],
+      ['Keep Pinby open', 'To remind you, Pinby must be open while you move around. Here you see how many places are active.']
+    ],
+    demoName: "Rosa's store", demoTasks: ['Collect payment', 'Unload goods', 'Hand over statement'],
+
+    acctTitle: 'Your account', acctIntro: 'Create your account with your email: your places stay saved even if you change phones.',
+    email: 'Your email', emailEx: 'name@mail.com', sendCode: 'Send me a code', later2: 'Not now',
+    privacyOk: 'I accept the', privacyLink: 'privacy policy', needPrivacy: 'Accept the privacy policy to continue',
+    badEmail: 'Check the email, something seems missing', codeSent: m => `We sent a code to ${m}. Type it here:`,
+    code: 'Code', verify: 'Sign in', badCode: "The code is wrong or expired. Try again.", otherEmail: 'Use another email',
+    signedAs: m => `Signed in as ${m}`, synced: 'Your places are saved in your account.', syncing: 'Saving…',
+    syncErr: "Couldn't save right now. I'll try again when you're online.",
+    signOut: 'Sign out', delAcct: 'Delete my account', delAsk: 'Tap again to delete your account and all your data',
+    delDone: 'Account deleted', soon: 'Accounts are coming very soon.', welcomeBack: "You're in", sendErr: "Couldn't send the code. Try again later.",
     inboxTitle: 'Notifications', welcomeTitle: 'Welcome to Pinby!', welcomeMsg: "Here you'll see your weekly summary and your achievements.", inboxEmpty: "Here you'll see your weekly summary and your achievements.",
     thisWeek: 'This week', tasksDone: n => n === 1 ? 'task done' : 'tasks done', places: n => n === 1 ? 'place' : 'places',
     streak: n => n === 1 ? 'day streak' : 'day streak',
@@ -90,21 +138,26 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const KEY = 'pinby.v1';
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
-// Keep only well-formed data, so damaged or tampered storage can't break the app
+// Keep only well-formed data, so damaged or tampered storage (or cloud copy) can't break the app
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 const oneOf = (v, list, dflt) => list.includes(v) ? v : dflt;
-state.pins = (Array.isArray(state.pins) ? state.pins : []).filter(p => p && typeof p === 'object'
-  && typeof p.id === 'string' && /^[a-z0-9]{1,20}$/.test(p.id) && num(p.lat, -90, 90) && num(p.lng, -180, 180)
-  && Array.isArray(p.tasks)).map(p => ({ ...p, name: String(p.name ?? '').slice(0, 60), r: num(p.r, 50, 1000) ? p.r : 200,
-  tasks: p.tasks.filter(x => x && typeof x.t === 'string').map(x => ({ ...x, t: x.t.slice(0, 80), done: !!x.done })),
-  rep: oneOf(p.rep, ['none', 'visit', 'days'], p.repeat ? 'visit' : 'none'),
-  days: (Array.isArray(p.days) ? p.days : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6),
-  type: oneOf(p.type, ['client', 'shop', 'home', 'work', 'health', 'other'], 'other'),
-  notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '' }));
-state.hist = Array.isArray(state.hist) ? state.hist.filter(x => x && typeof x === 'object') : [];
-state.inbox = Array.isArray(state.inbox) ? state.inbox.filter(x => x && typeof x === 'object') : [];
-if (!(state.lastPos && num(state.lastPos.lat, -90, 90) && num(state.lastPos.lng, -180, 180))) delete state.lastPos;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+function cleanData(s) {
+  s.pins = (Array.isArray(s.pins) ? s.pins : []).filter(p => p && typeof p === 'object'
+    && typeof p.id === 'string' && /^[a-z0-9]{1,20}$/.test(p.id) && num(p.lat, -90, 90) && num(p.lng, -180, 180)
+    && Array.isArray(p.tasks)).map(p => ({ ...p, name: String(p.name ?? '').slice(0, 60), r: num(p.r, 50, 1000) ? p.r : 200,
+    tasks: p.tasks.filter(x => x && typeof x.t === 'string').map(x => ({ ...x, t: x.t.slice(0, 80), done: !!x.done })),
+    rep: oneOf(p.rep, ['none', 'visit', 'days'], p.repeat ? 'visit' : 'none'),
+    days: (Array.isArray(p.days) ? p.days : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6),
+    type: oneOf(p.type, ['client', 'shop', 'home', 'work', 'health', 'other'], 'other'),
+    notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '' }));
+  s.hist = Array.isArray(s.hist) ? s.hist.filter(x => x && typeof x === 'object') : [];
+  s.inbox = Array.isArray(s.inbox) ? s.inbox.filter(x => x && typeof x === 'object') : [];
+  s.deleted = s.deleted && typeof s.deleted === 'object' && !Array.isArray(s.deleted) ? s.deleted : {};
+  if (!(s.lastPos && num(s.lastPos.lat, -90, 90) && num(s.lastPos.lng, -180, 180))) delete s.lastPos;
+  return s;
+}
+cleanData(state);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} window.pinbyDirty?.(); };
 const pending = p => p.tasks.filter(x => !x.done).length;
 // ---- Dates ----
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -239,7 +292,8 @@ function drawPins() {
 // ---------- List ----------
 function drawList() {
   const ul = $('list');
-  if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>`; return; }
+  const again = `<li class="again"><button id="tourAgain" type="button">${esc(t.tourAgain)}</button></li>`;
+  if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>` + again; return; }
   const rows = state.pins.map(p => {
     const n = activeToday(p) ? pending(p) : 0;
     const d = me ? dist(me.lat, me.lng, p.lat, p.lng) : null;
@@ -252,7 +306,7 @@ function drawList() {
       <div class="txt"><b>${esc(p.name)}</b><small>${esc(!activeToday(p) ? t.notToday : n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}${repTxt(p) ? ' · ' + esc(repTxt(p)) : ''}</small></div>
       <button data-go="${esc(p.id)}" class="go">${esc(t.go)}</button>
       <button data-try="${esc(p.id)}">${esc(t.tryIt)}</button>
-    </li>`).join('');
+    </li>`).join('') + again;
 }
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button,li[data-edit]'); if (!b) return;
@@ -366,7 +420,7 @@ let delArmed = false;
 $('edDel').addEventListener('click', () => {
   if (!delArmed) { delArmed = true; $('edDel').textContent = t.deleteAsk; setTimeout(() => { delArmed = false; $('edDel').textContent = t.delete; }, 3000); return; }
   delArmed = false; $('edDel').textContent = t.delete;
-  state.pins = state.pins.filter(x => x.id !== editing.id); save(); close('editor'); refresh(); toast(t.deleted);
+  state.pins = state.pins.filter(x => x.id !== editing.id); state.deleted[editing.id] = Date.now(); save(); close('editor'); refresh(); toast(t.deleted);
 });
 $('edForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -378,6 +432,7 @@ $('edForm').addEventListener('submit', e => {
   Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, type: draftType, rep: draftRep, days: draftDays,
     notes: $('edNotes').value.trim().slice(0, 400), inside: false });
   if (p.rep === 'days') p.resetDay = dayKey();
+  p.upd = Date.now();
   if (isNew) state.pins.push(p);
   save(); close('editor'); refresh(); toast(t.saved);
   if (me) check(me);
@@ -492,14 +547,7 @@ function arrive(p, manual, silent) {
 }
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current) return;
-  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); resetRepeats(); weeklyCheck();
-// Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
-state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
-for (const x of state.inbox) if (x.title === t.welcomeTitle) x.body = t.welcomeMsg;
-if (!state.inbox.length && !state.welcomed) { state.welcomed = true; pushInbox('streak', t.welcomeTitle, t.welcomeMsg); }
-save();
-drawBadge();
-refresh();
+  current.tasks[+i].done = e.target.checked; current.upd = Date.now(); logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
@@ -625,6 +673,171 @@ function drawStatus() {
   $('hint').hidden = state.pins.length > 0;
 }
 
+
+
+// ---------- Account (email code) + cloud backup (Supabase) ----------
+const CFG = window.PINBY_CONFIG || {};
+let sb = null, user = null, pushTimer = null, syncState = 'ok';
+try { if (CFG.url && CFG.key && window.supabase) sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, storageKey: 'pinby.auth', detectSessionInUrl: false } }); } catch {}
+const okEmail = m => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+function acctView(v) { ['acctOut', 'acctCode', 'acctIn', 'acctSoon'].forEach(id => { $(id).hidden = id !== v; }); }
+function drawAcct() {
+  if (!sb) return acctView('acctSoon');
+  if (user) {
+    acctView('acctIn');
+    $('acctWho').textContent = t.signedAs(user.email || '');
+    $('acctSync').textContent = syncState === 'busy' ? t.syncing : syncState === 'err' ? t.syncErr : t.synced;
+  } else if (!$('acctCode').hidden && $('acctCodeMail').dataset.m) acctView('acctCode');
+  else acctView('acctOut');
+}
+function openAcct() { drawAcct(); open('acct'); }
+$('logo').addEventListener('click', openAcct);
+$('acctLater').addEventListener('click', () => close('acct'));
+$('acctClose').addEventListener('click', () => close('acct'));
+$('acctClose2').addEventListener('click', () => close('acct'));
+$('acctForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('acctEmail').value.trim().toLowerCase();
+  if (!okEmail(m)) return toast(t.badEmail);
+  if (!$('acctPriv').checked) return toast(t.needPrivacy);
+  $('acctSend').disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } });
+  $('acctSend').disabled = false;
+  if (error) return toast(t.sendErr);
+  state.privacyAt = Date.now(); save();
+  $('acctCodeMail').dataset.m = m; $('acctCodeMail').textContent = t.codeSent(m);
+  $('acctCodeIn').value = ''; acctView('acctCode'); setTimeout(() => $('acctCodeIn').focus(), 50);
+});
+$('acctCodeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('acctCodeMail').dataset.m, code = $('acctCodeIn').value.replace(/\D/g, '');
+  if (code.length < 6) return toast(t.badCode);
+  $('acctVerify').disabled = true;
+  const { data, error } = await sb.auth.verifyOtp({ email: m, token: code, type: 'email' });
+  $('acctVerify').disabled = false;
+  if (error || !data?.user) return toast(t.badCode);
+  user = data.user; $('acctCodeMail').dataset.m = '';
+  close('acct'); toast(t.welcomeBack); await pull(); drawAcct();
+});
+$('acctOther').addEventListener('click', () => { $('acctCodeMail').dataset.m = ''; acctView('acctOut'); });
+$('acctOut2').addEventListener('click', async () => { await flush(); await sb.auth.signOut(); user = null; drawAcct(); });
+let acctDelArmed = false;
+$('acctDel').addEventListener('click', async () => {
+  if (!acctDelArmed) { acctDelArmed = true; $('acctDel').textContent = t.delAsk; setTimeout(() => { acctDelArmed = false; $('acctDel').textContent = t.delAcct; }, 4000); return; }
+  acctDelArmed = false; $('acctDel').textContent = t.delAcct;
+  const { error } = await sb.rpc('delete_me');
+  if (error) return toast(t.syncErr);
+  await sb.auth.signOut(); user = null; close('acct'); toast(t.delDone);
+});
+// Merge cloud and phone data: newest version of each place wins, history and inbox are combined
+function mergeRemote(r) {
+  if (!r || typeof r !== 'object') return;
+  const del = { ...(r.deleted || {}) };
+  for (const [k, v] of Object.entries(state.deleted)) del[k] = Math.max(del[k] || 0, v);
+  const byId = new Map(state.pins.map(p => [p.id, p]));
+  for (const p of Array.isArray(r.pins) ? r.pins : []) {
+    if (!p || typeof p.id !== 'string' || !Array.isArray(p.tasks)) continue;
+    const l = byId.get(p.id);
+    if (!l || (p.upd || 0) > (l.upd || 0)) byId.set(p.id, { ...p, inside: l ? l.inside : false });
+  }
+  state.pins = [...byId.values()].filter(p => !(del[p.id] >= (p.upd || 0)));
+  state.deleted = del;
+  const hk = h => h.p + '|' + h.t + '|' + h.at, seen = new Set(state.hist.map(hk));
+  for (const h of Array.isArray(r.hist) ? r.hist : []) if (h && !seen.has(hk(h))) { state.hist.push(h); seen.add(hk(h)); }
+  state.hist.sort((a, b) => a.at - b.at);
+  const ids = new Set(state.inbox.map(x => x.id));
+  for (const x of Array.isArray(r.inbox) ? r.inbox : []) if (x && !ids.has(x.id)) state.inbox.push(x);
+  state.inbox.sort((a, b) => b.at - a.at);
+  cleanData(state);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  refresh(); drawBadge();
+}
+async function pull() {
+  if (!sb || !user) return;
+  const { data, error } = await sb.from('user_state').select('data').eq('user_id', user.id).maybeSingle();
+  if (!error && data) mergeRemote(data.data);
+  await push();
+}
+async function push() {
+  if (!sb || !user) return;
+  clearTimeout(pushTimer); pushTimer = null;
+  syncState = 'busy';
+  const data = { pins: state.pins.map(({ inside, ...p }) => p), hist: state.hist, inbox: state.inbox, deleted: state.deleted };
+  const { error } = await sb.from('user_state').upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
+  syncState = error ? 'err' : 'ok';
+  if ($('acct').classList.contains('open')) drawAcct();
+}
+const flush = () => (pushTimer ? push() : Promise.resolve());
+window.pinbyDirty = () => { if (sb && user) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 2500); } };
+addEventListener('online', () => { if (syncState === 'err') push(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (user) pull(); });
+if (sb) sb.auth.getSession().then(({ data }) => { user = data?.session?.user || null; if (user) pull(); });
+function askAccount() { if (sb && !user && !state.acctAsked) { state.acctAsked = true; save(); openAcct(); } }
+
+// ---------- Guided tour (first visit, can be replayed) ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let tourStep = -1, tourRun = 0, demoMarker = null;
+const tourSteps = [
+  { el: () => $('search') },
+  { el: () => $('map'), area: () => { const r = $('map').getBoundingClientRect(); const c = { x: r.left + r.width / 2, y: r.top + r.height * .4 }; return { left: c.x - 70, top: c.y - 70, width: 140, height: 140 }; },
+    enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .4 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
+  { el: () => $('edForm'), enter: async run => {
+      demoMarker?.remove(); demoMarker = null;
+      openEditor(null, map.getCenter()); $('edName').blur(); $('edNew').blur();
+      for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(45); }
+      for (const task of t.demoTasks) {
+        for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(35); }
+        await sleep(250); if (run !== tourRun) return; addTask(); $('edNew').blur();
+      }
+    } },
+  { el: () => $('edType'), enter: () => { draftType = 'shop'; draftRep = 'days'; draftDays = [1, 4]; drawDraft(); $('edType').scrollIntoView({ block: 'center' }); },
+    area: () => { const a = $('edType').getBoundingClientRect(), b = $('edDays').getBoundingClientRect(); return { left: a.left, top: a.top, width: a.width, height: b.bottom - a.top }; } },
+  { el: () => document.querySelector('#arrive .card'), enter: () => {
+      close('editor');
+      $('arName').textContent = t.demoName;
+      $('arTasks').innerHTML = t.demoTasks.map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
+      $('arNotesBox').hidden = true; open('arrive');
+    } },
+  { el: () => $('panel'), enter: () => { close('arrive'); showTab(false); } },
+  { el: () => $('tabHist') },
+  { el: () => $('bell') },
+  { el: () => $('status') }
+];
+function placeTour() {
+  const st = tourSteps[tourStep]; if (!st) return;
+  const target = st.el(); if (!target) return;
+  const r = st.area ? st.area() : target.getBoundingClientRect(), pad = 6;
+  const sp = $('spot');
+  Object.assign(sp.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
+  const tip = $('tip'), H = innerHeight, below = r.top + r.height + pad + 16, th = tip.offsetHeight;
+  tip.style.top = (below + th < H - 10 ? below : Math.max(10, r.top - pad - 16 - th)) + 'px';
+  if (below + th >= H - 10 && r.top - pad - 16 - th < 10) tip.style.top = (H - th - 16) + 'px';
+}
+async function showTour(i) {
+  tourStep = i; const run = ++tourRun;
+  const [title, text] = t.tour[i];
+  $('tipTitle').textContent = title; $('tipText').textContent = text;
+  $('tipDots').innerHTML = t.tour.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+  $('tipNext').textContent = i === t.tour.length - 1 ? t.tourDone : t.tourNext;
+  $('tour').hidden = false;
+  const st = tourSteps[i];
+  const p = st.enter ? st.enter(run) : null;
+  await sleep(60); placeTour();
+  if (p) { const iv = setInterval(placeTour, 120); await p; clearInterval(iv); placeTour(); }
+}
+function endTour() {
+  tourRun++; tourStep = -1; $('tour').hidden = true;
+  demoMarker?.remove(); demoMarker = null;
+  close('editor'); close('arrive'); showTab(false);
+  state.toured = true; save();
+  if (!state.started) open('welcome');
+}
+function startTour() { close('welcome'); hideSug(); showTour(0); }
+$('tipNext').addEventListener('click', () => tourStep >= t.tour.length - 1 ? endTour() : showTour(tourStep + 1));
+$('tipSkip').addEventListener('click', endTour);
+addEventListener('resize', placeTour);
+$('list').addEventListener('click', e => { if (e.target.closest('#tourAgain')) startTour(); });
+
 // ---------- Start ----------
 async function begin() {
   close('welcome');
@@ -633,11 +846,13 @@ async function begin() {
   keepAwake();
   await locate();
   if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+  askAccount();
 }
 $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
+if (!state.toured) setTimeout(startTour, 400);
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 resetRepeats(); weeklyCheck();
 // Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
 state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
