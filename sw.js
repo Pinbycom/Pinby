@@ -1,5 +1,5 @@
 // Pinby service worker: offline cache + notification clicks
-const CACHE = 'pinby-v11';
+const CACHE = 'pinby-v13';
 const FILES = ['./', 'index.html', 'app.js', 'style.css', 'manifest.json',
   'vendor/maplibre-gl-csp.js', 'vendor/maplibre-gl-csp-worker.js', 'vendor/maplibre-gl.css', 'pinby-icono-192.png', 'pinby-icono-512.png'];
 
@@ -16,7 +16,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // map tiles and search go to the network
-  e.respondWith(fetch(e.request).then(r => {
+  // Always check the server for a newer version (GitHub Pages lets browsers keep files for 10 minutes)
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => {
     const copy = r.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy));
     return r;

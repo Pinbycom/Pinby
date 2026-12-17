@@ -627,7 +627,7 @@ async function begin() {
 $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 resetRepeats(); weeklyCheck();
 // Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
 state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
