@@ -173,3 +173,6 @@ textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);
 .codein{width:100%;letter-spacing:.4em;font-size:22px!important;text-align:center;font-weight:700}
 .check a{color:var(--blue);font-weight:700}
 input[type=email]{display:block;width:100%;margin-top:6px}
+.getapp{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:14px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
+.getapp.big{display:flex;width:100%;margin-top:10px;min-height:48px;background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.bell.pulse{position:relative;z-index:1300;box-shadow:0 0 0 4px var(--coral)}

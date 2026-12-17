@@ -1,10 +1,17 @@
 {
+// ---------- Running as the installed Android app? ----------
+const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const plug = n => NATIVE ? (CAP.Plugins[n] || CAP.registerPlugin(n)) : null;
+const BG = plug('BackgroundGeolocation'), LN = plug('LocalNotifications');
+const APK_URL = 'https://github.com/Pinbycom/Pinby/releases/latest/download/pinby.apk';
+const isAndroid = /Android/i.test(navigator.userAgent);
 // ---------- Texts (Spanish / English) ----------
 const T = {
   es: {
     search: 'Buscar dirección', hint: 'Tocá el mapa donde querés el recordatorio', myPins: 'Mis lugares',
     wTitle: 'Te aviso al llegar', wText: 'Poné un pin en el mapa, anotá qué tenés que hacer ahí, y cuando llegues Pinby te muestra la lista.',
-    wNote: 'Para avisarte necesito tu ubicación y permiso para notificaciones. Dejá Pinby abierto mientras andás.', wBtn: 'Empezar',
+    wNote: NATIVE ? 'Para avisarte necesito tu ubicación y permiso para notificaciones. Te aviso aunque tengas el celular bloqueado.' : 'Para avisarte necesito tu ubicación y permiso para notificaciones. En el navegador, dejá Pinby abierto mientras andás.',
+    getApp: 'Bajar la app para Android', bgTitle: 'Pinby está activo', bgMsg: 'Te aviso cuando llegues a tus lugares.', chArrivals: 'Llegadas', wBtn: 'Empezar',
     newPin: 'Nuevo lugar', editPin: 'Editar lugar', placeName: 'Nombre del lugar', placeEx: 'Ej: Almacén de Rosa',
     tasks: 'Qué tenés que hacer', taskEx: 'Ej: Cobrar factura', radius: 'Avisarme a esta distancia',
     repeat: 'Repetir cada vez que vuelva (clientes)', delete: 'Borrar', cancel: 'Cancelar', save: 'Guardar',
@@ -33,15 +40,13 @@ const T = {
 
     tourSkip: 'Omitir', tourNext: 'Siguiente', tourDone: '¡Empezar!', tourAgain: 'Ver cómo se usa',
     tour: [
-      ['Buscá un lugar', 'Escribí una dirección o un negocio, por ejemplo "YPF", y elegí el más cercano.'],
-      ['O tocá el mapa', 'Tocá justo donde querés el recordatorio. Ahí aparece tu pin.'],
-      ['Anotá qué tenés que hacer', 'Ponele nombre al lugar y sumá las tareas, una por una. Mirá cómo se carga.'],
-      ['Elegí tipo y repetición', 'Cliente, comercio, casa... y si las tareas se repiten en cada visita o ciertos días. Abajo tenés Notas para teléfono u horario.'],
+      ['Elegí el lugar', 'Buscá una dirección o negocio (ej. "YPF") o tocá el mapa donde quieras el recordatorio.'],
+      ['Anotá qué hacer', 'Nombre del lugar, las tareas, el tipo y si se repiten. Mirá qué fácil.'],
       ['Al llegar, te aviso', 'Cuando entrás a la zona del pin, te salta esta lista para ir tildando.'],
-      ['Tus lugares', 'Acá ves todos tus lugares. Con "Ir" te lleva Google Maps o Waze por el camino más rápido.'],
-      ['Tu historial', 'Lo que cumpliste, día por día, y tu racha.'],
-      ['Tus avisos', 'En la campanita te llega el resumen de cada semana y tus logros.'],
-      ['Dejá Pinby abierto', 'Para que te avise, Pinby tiene que estar abierto mientras andás. Acá ves cuántos lugares están activos.']
+      ['Tus lugares', 'Acá están todos. Con "Ir" te lleva Google Maps o Waze por el camino más rápido.'],
+      ['Historial y avisos', 'En Historial ves lo que cumpliste y tu racha. En la campanita, tu resumen semanal y tus logros.'],
+      NATIVE ? ['Te aviso siempre', 'Pinby te avisa aunque tengas el celular bloqueado. Arriba ves cuántos lugares están activos.']
+        : ['Bajate la app', 'En el navegador, Pinby tiene que estar abierto para avisarte. Con la app para Android te avisa con el celular bloqueado.']
     ],
     demoName: 'Almacén de Rosa', demoTasks: ['Cobrar factura', 'Bajar mercadería', 'Entregar cuenta corriente'],
 
@@ -66,7 +71,8 @@ const T = {
   en: {
     search: 'Search address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
     wTitle: "I'll remind you when you arrive", wText: "Drop a pin on the map, write what you need to do there, and when you arrive Pinby shows you the list.",
-    wNote: 'To remind you I need your location and notification permission. Keep Pinby open while you move around.', wBtn: 'Start',
+    wNote: NATIVE ? 'To remind you I need your location and notification permission. I remind you even with your phone locked.' : 'To remind you I need your location and notification permission. In the browser, keep Pinby open while you move around.',
+    getApp: 'Get the Android app', bgTitle: 'Pinby is on', bgMsg: "I'll remind you when you reach your places.", chArrivals: 'Arrivals', wBtn: 'Start',
     newPin: 'New place', editPin: 'Edit place', placeName: 'Place name', placeEx: "E.g. Rosa's store",
     tasks: 'What you need to do', taskEx: 'E.g. Collect payment', radius: 'Remind me at this distance',
     repeat: 'Repeat every time I come back (clients)', delete: 'Delete', cancel: 'Cancel', save: 'Save',
@@ -95,15 +101,13 @@ const T = {
 
     tourSkip: 'Skip', tourNext: 'Next', tourDone: "Let's go!", tourAgain: 'How to use it',
     tour: [
-      ['Search for a place', 'Type an address or a business, for example "Shell", and pick the closest one.'],
-      ['Or tap the map', 'Tap right where you want the reminder. Your pin appears there.'],
-      ['Write what you need to do', 'Name the place and add the tasks, one by one. Watch how it works.'],
-      ['Pick type and repeat', 'Client, store, home... and whether tasks repeat every visit or on some days. Below there are Notes for phone or hours.'],
+      ['Pick the place', 'Search an address or business (e.g. "Shell") or tap the map where you want the reminder.'],
+      ['Write what to do', 'Place name, tasks, type and whether they repeat. See how easy.'],
       ["When you arrive, I'll remind you", 'When you enter the pin area, this list pops up so you can check things off.'],
-      ['Your places', 'All your places are here. "Go" opens Google Maps or Waze with the fastest route.'],
-      ['Your history', 'What you got done, day by day, and your streak.'],
-      ['Your notifications', 'The bell gets your weekly summary and your achievements.'],
-      ['Keep Pinby open', 'To remind you, Pinby must be open while you move around. Here you see how many places are active.']
+      ['Your places', 'All of them are here. "Go" opens Google Maps or Waze with the fastest route.'],
+      ['History and notifications', 'History shows what you got done and your streak. The bell has your weekly summary and achievements.'],
+      NATIVE ? ['Always on', 'Pinby reminds you even with your phone locked. At the top you see how many places are active.']
+        : ['Get the app', 'In the browser, Pinby must be open to remind you. The Android app reminds you even with your phone locked.']
     ],
     demoName: "Rosa's store", demoTasks: ['Collect payment', 'Unload goods', 'Hand over statement'],
 
@@ -278,7 +282,7 @@ function drawPins() {
 // ---------- List ----------
 function drawList() {
   const ul = $('list');
-  const again = `<li class="again"><button id="tourAgain" type="button">${esc(t.tourAgain)}</button></li>`;
+  const again = `<li class="again"><button id="tourAgain" type="button">${esc(t.tourAgain)}</button></li>` + (!NATIVE && isAndroid ? `<li class="again"><a class="getapp" href="${APK_URL}">${esc(t.getApp)}</a></li>` : '');
   if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>` + again; return; }
   const rows = state.pins.map(p => {
     const n = activeToday(p) ? pending(p) : 0;
@@ -505,7 +509,17 @@ function chime() {
     o.connect(g).connect(audio.destination); o.start(now + i * .18); o.stop(now + i * .18 + .55);
   });
 }
+let nid = 1;
 async function notify(title, body, pinId) {
+  if (NATIVE) {
+    try {
+      const perm = await LN.checkPermissions();
+      if (perm.display !== 'granted') return false;
+      await LN.schedule({ notifications: [{ id: (Date.now() % 2000000000) + (nid++), title, body, largeBody: body,
+        smallIcon: 'ic_stat_pinby', iconColor: '#FF6B5B', channelId: 'arrivals', extra: { pin: pinId || null } }] });
+      return true;
+    } catch { return false; }
+  }
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   const opts = { body, tag: pinId ? 'pin-' + pinId : 'pinby', renotify: true, requireInteraction: !!pinId,
     vibrate: [300, 120, 300, 120, 300], icon: 'pinby-icono-192.png', badge: 'pinby-icono-192.png', data: { pin: pinId } };
@@ -545,11 +559,19 @@ function openPin(id) {
   current = p; arrive(p, true, true);
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-pin') openPin(e.data.pin); });
+if (NATIVE) {
+  LN.createChannel({ id: 'arrivals', name: t.chArrivals, importance: 5, visibility: 1, vibration: true }).catch(() => {});
+  LN.addListener('localNotificationActionPerformed', a => { const id = a?.notification?.extra?.pin; if (id) setTimeout(() => openPin(id), 300); });
+}
 if (location.hash.startsWith('#pin-')) setTimeout(() => openPin(location.hash.slice(5)), 300);
 
 // ---------- Test "did you get it?" ----------
+async function askNotifications() {
+  if (NATIVE) { try { await LN.requestPermissions(); } catch {} return; }
+  if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+}
 async function runTest() {
-  if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  await askNotifications();
   const sent = await notify(t.testNotif, t.testBody);
   $('testHelp').hidden = sent;
   document.querySelector('#test .row').hidden = !sent;
@@ -599,10 +621,28 @@ function onErr(e) {
   if (gpsErr === 1) showLocHelp();
 }
 function restartWatch() {
+  if (NATIVE) { if (watchId != null) BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; startWatch(); return; }
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = null; startWatch();
 }
+// Installed app: a foreground service keeps reading the location with the screen off or the app closed
+function startNativeWatch() {
+  return new Promise(res => {
+    if (watchId != null) return res(gpsOk !== false);
+    watchId = 'pending';
+    if (gpsOk !== true) { gpsOk = null; drawStatus(); }
+    BG.addWatcher({ backgroundTitle: t.bgTitle, backgroundMessage: t.bgMsg, requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
+      if (err) {
+        gpsOk = false; gpsErr = err.code === 'NOT_AUTHORIZED' ? 1 : 2; drawStatus();
+        if (gpsErr === 1) { BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; showLocHelp(); }
+        return res(false);
+      }
+      if (loc) { onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } }); res(true); }
+    }).then(id => { watchId = id; }).catch(() => { watchId = null; gpsOk = false; drawStatus(); res(false); });
+  });
+}
 function startWatch() {
+  if (NATIVE) { startNativeWatch(); return; }
   if (!navigator.geolocation) { gpsOk = false; gpsErr = 2; drawStatus(); return; }
   if (watchId != null) return;
   if (gpsOk !== true) { gpsOk = null; drawStatus(); }
@@ -622,6 +662,7 @@ function showLocHelp() {
 }
 async function locate() {
   if (me) { flyTo(me.lat, me.lng, 16); return; }
+  if (NATIVE) { if (watchId == null) startNativeWatch(); else if (gpsErr === 1) { BG.openSettings().catch(() => {}); } return; }
   gpsOk = null; drawStatus();
   lowAcc = false;
   const ok = await askLocation();
@@ -635,6 +676,7 @@ $('locClose').addEventListener('click', () => close('lochelp'));
 // Keep screen on so the browser keeps reading the GPS
 let lock = null;
 async function keepAwake() {
+  if (NATIVE) return drawStatus();
   try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; drawStatus(); }); } } catch {}
   drawStatus();
 }
@@ -764,29 +806,26 @@ function askAccount() { if (sb && !user && !state.acctAsked) { state.acctAsked =
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let tourStep = -1, tourRun = 0, demoMarker = null;
 const tourSteps = [
-  { el: () => $('search') },
-  { el: () => $('map'), area: () => { const r = $('map').getBoundingClientRect(); const c = { x: r.left + r.width / 2, y: r.top + r.height * .4 }; return { left: c.x - 70, top: c.y - 70, width: 140, height: 140 }; },
-    enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .4 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
+  { el: () => $('search'), area: () => { const a = $('search').getBoundingClientRect(), m = $('map').getBoundingClientRect(); return { left: m.left + 8, top: a.top, width: m.width - 16, height: m.top + m.height * .45 - a.top }; },
+    enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .3 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
   { el: () => $('edForm'), enter: async run => {
       demoMarker?.remove(); demoMarker = null;
       openEditor(null, map.getCenter()); $('edName').blur(); $('edNew').blur();
-      for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(45); }
-      for (const task of t.demoTasks) {
-        for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(35); }
-        await sleep(250); if (run !== tourRun) return; addTask(); $('edNew').blur();
+      for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(30); }
+      for (const task of t.demoTasks.slice(0, 2)) {
+        for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(25); }
+        await sleep(150); if (run !== tourRun) return; addTask(); $('edNew').blur();
       }
+      draftType = 'shop'; draftRep = 'visit'; drawDraft();
     } },
-  { el: () => $('edType'), enter: () => { draftType = 'shop'; draftRep = 'days'; draftDays = [1, 4]; drawDraft(); $('edType').scrollIntoView({ block: 'center' }); },
-    area: () => { const a = $('edType').getBoundingClientRect(), b = $('edDays').getBoundingClientRect(); return { left: a.left, top: a.top, width: a.width, height: b.bottom - a.top }; } },
   { el: () => document.querySelector('#arrive .card'), enter: () => {
       close('editor');
       $('arName').textContent = t.demoName;
-      $('arTasks').innerHTML = t.demoTasks.map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
+      $('arTasks').innerHTML = t.demoTasks.slice(0, 2).map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
       $('arNotesBox').hidden = true; open('arrive');
     } },
   { el: () => $('panel'), enter: () => { close('arrive'); showTab(false); } },
-  { el: () => $('tabHist') },
-  { el: () => $('bell') },
+  { el: () => $('tabHist'), enter: () => { $('bell').classList.add('pulse'); setTimeout(() => $('bell').classList.remove('pulse'), 2500); } },
   { el: () => $('status') }
 ];
 function placeTour() {
@@ -830,15 +869,17 @@ async function begin() {
   state.started = true; save();
   unlockAudio();
   keepAwake();
+  if (NATIVE) await askNotifications(); // Android 13+ needs this first for the "Pinby está activo" notification
   await locate();
-  if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+  if (!NATIVE) await askNotifications();
   askAccount();
 }
 $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
 if (!state.toured) setTimeout(startTour, 400);
+if (!NATIVE && isAndroid) { const a = document.createElement('a'); a.className = 'getapp big'; a.href = APK_URL; a.textContent = t.getApp; $('start').after(a); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 resetRepeats(); weeklyCheck();
 // Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
 state.inbox = state.inbox.filter(x => x.kind !== 'arrive');

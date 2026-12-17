@@ -1,0 +1,9 @@
+{
+  "appId": "com.pinby.app",
+  "appName": "Pinby",
+  "webDir": "www",
+  "android": { "useLegacyBridge": true },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_pinby", "iconColor": "#FF6B5B" }
+  }
+}
