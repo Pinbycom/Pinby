@@ -30,7 +30,7 @@ const T = {
     days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
     types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
     every: d => 'Los ' + d, everyVisit: 'Cada visita', notToday: 'Hoy no toca',
-    inboxTitle: 'Avisos', welcomeTitle: '¡Bienvenido a Pinby!', welcomeMsg: 'Acá te van a llegar tus llegadas, tus rachas y cada lunes el resumen de tu semana.', inboxEmpty: 'Acá vas a ver tu resumen semanal, tus rachas y tus llegadas.',
+    inboxTitle: 'Avisos', welcomeTitle: '¡Bienvenido a Pinby!', welcomeMsg: 'Acá vas a ver el resumen de cada semana y tus logros.', inboxEmpty: 'Acá vas a ver el resumen de cada semana y tus logros.',
     thisWeek: 'Esta semana', tasksDone: n => n === 1 ? 'tarea cumplida' : 'tareas cumplidas', places: n => n === 1 ? 'lugar' : 'lugares',
     streak: n => n === 1 ? 'día de racha' : 'días de racha',
     weekMsg: (n, m) => `La semana pasada cumpliste ${n} ${n === 1 ? 'tarea' : 'tareas'} en ${m} ${m === 1 ? 'lugar' : 'lugares'}.`,
@@ -68,7 +68,7 @@ const T = {
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
     types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
     every: d => d, everyVisit: 'Every visit', notToday: 'Not today',
-    inboxTitle: 'Notifications', welcomeTitle: 'Welcome to Pinby!', welcomeMsg: "Here you'll get your arrivals, your streaks and every Monday a summary of your week.", inboxEmpty: "Here you'll see your weekly summary, streaks and arrivals.",
+    inboxTitle: 'Notifications', welcomeTitle: 'Welcome to Pinby!', welcomeMsg: "Here you'll see your weekly summary and your achievements.", inboxEmpty: "Here you'll see your weekly summary and your achievements.",
     thisWeek: 'This week', tasksDone: n => n === 1 ? 'task done' : 'tasks done', places: n => n === 1 ? 'place' : 'places',
     streak: n => n === 1 ? 'day streak' : 'day streak',
     weekMsg: (n, m) => `Last week you completed ${n} ${n === 1 ? 'task' : 'tasks'} at ${m} ${m === 1 ? 'place' : 'places'}.`,
@@ -485,7 +485,6 @@ function arrive(p, manual, silent) {
   $('arNotesBox').hidden = !p.notes; $('arNotes').textContent = p.notes || ''; $('arNotesBox').open = false;
   open('arrive');
   if (silent) return;
-  if (!manual) pushInbox('arrive', t.arrivedNotif(p.name), t.arrivedMsg(list.length));
   chime();
   try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
   notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), p.id);
@@ -494,7 +493,11 @@ function arrive(p, manual, silent) {
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current) return;
   current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); resetRepeats(); weeklyCheck();
+// Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
+state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
+for (const x of state.inbox) if (x.title === t.welcomeTitle) x.body = t.welcomeMsg;
 if (!state.inbox.length && !state.welcomed) { state.welcomed = true; pushInbox('streak', t.welcomeTitle, t.welcomeMsg); }
+save();
 drawBadge();
 refresh();
 });
@@ -636,7 +639,11 @@ if (state.started) { close('welcome'); startWatch(); keepAwake(); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 resetRepeats(); weeklyCheck();
+// Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
+state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
+for (const x of state.inbox) if (x.title === t.welcomeTitle) x.body = t.welcomeMsg;
 if (!state.inbox.length && !state.welcomed) { state.welcomed = true; pushInbox('streak', t.welcomeTitle, t.welcomeMsg); }
+save();
 drawBadge();
 refresh();
 }
