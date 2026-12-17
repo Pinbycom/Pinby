@@ -44,6 +44,16 @@ const T = {
       ['Dejá Pinby abierto', 'Para que te avise, Pinby tiene que estar abierto mientras andás. Acá ves cuántos lugares están activos.']
     ],
     demoName: 'Almacén de Rosa', demoTasks: ['Cobrar factura', 'Bajar mercadería', 'Entregar cuenta corriente'],
+
+    acctTitle: 'Tu cuenta', acctIntro: 'Creá tu cuenta con tu mail: tus lugares quedan guardados aunque cambies de celular.',
+    email: 'Tu mail', emailEx: 'nombre@mail.com', sendCode: 'Mandarme un código', later2: 'Ahora no',
+    privacyOk: 'Acepto la', privacyLink: 'política de privacidad', needPrivacy: 'Aceptá la política de privacidad para seguir',
+    badEmail: 'Revisá el mail, parece que falta algo', codeSent: m => `Te mandamos un código a ${m}. Escribilo acá:`,
+    code: 'Código', verify: 'Entrar', badCode: 'El código no es correcto o venció. Probá de nuevo.', otherEmail: 'Usar otro mail',
+    signedAs: m => `Entraste como ${m}`, synced: 'Tus lugares están guardados en tu cuenta.', syncing: 'Guardando…',
+    syncErr: 'No se pudo guardar ahora. Lo intento de nuevo cuando haya conexión.',
+    signOut: 'Cerrar sesión', delAcct: 'Borrar mi cuenta', delAsk: 'Tocá de nuevo para borrar tu cuenta y todos tus datos',
+    delDone: 'Cuenta borrada', soon: 'Las cuentas llegan muy pronto.', welcomeBack: 'Listo, ya entraste', sendErr: 'No pude mandar el código. Probá en un rato.',
     inboxTitle: 'Avisos', welcomeTitle: '¡Bienvenido a Pinby!', welcomeMsg: 'Acá vas a ver el resumen de cada semana y tus logros.', inboxEmpty: 'Acá vas a ver el resumen de cada semana y tus logros.',
     thisWeek: 'Esta semana', tasksDone: n => n === 1 ? 'tarea cumplida' : 'tareas cumplidas', places: n => n === 1 ? 'lugar' : 'lugares',
     streak: n => n === 1 ? 'día de racha' : 'días de racha',
@@ -96,6 +106,16 @@ const T = {
       ['Keep Pinby open', 'To remind you, Pinby must be open while you move around. Here you see how many places are active.']
     ],
     demoName: "Rosa's store", demoTasks: ['Collect payment', 'Unload goods', 'Hand over statement'],
+
+    acctTitle: 'Your account', acctIntro: 'Create your account with your email: your places stay saved even if you change phones.',
+    email: 'Your email', emailEx: 'name@mail.com', sendCode: 'Send me a code', later2: 'Not now',
+    privacyOk: 'I accept the', privacyLink: 'privacy policy', needPrivacy: 'Accept the privacy policy to continue',
+    badEmail: 'Check the email, something seems missing', codeSent: m => `We sent a code to ${m}. Type it here:`,
+    code: 'Code', verify: 'Sign in', badCode: "The code is wrong or expired. Try again.", otherEmail: 'Use another email',
+    signedAs: m => `Signed in as ${m}`, synced: 'Your places are saved in your account.', syncing: 'Saving…',
+    syncErr: "Couldn't save right now. I'll try again when you're online.",
+    signOut: 'Sign out', delAcct: 'Delete my account', delAsk: 'Tap again to delete your account and all your data',
+    delDone: 'Account deleted', soon: 'Accounts are coming very soon.', welcomeBack: "You're in", sendErr: "Couldn't send the code. Try again later.",
     inboxTitle: 'Notifications', welcomeTitle: 'Welcome to Pinby!', welcomeMsg: "Here you'll see your weekly summary and your achievements.", inboxEmpty: "Here you'll see your weekly summary and your achievements.",
     thisWeek: 'This week', tasksDone: n => n === 1 ? 'task done' : 'tasks done', places: n => n === 1 ? 'place' : 'places',
     streak: n => n === 1 ? 'day streak' : 'day streak',
@@ -122,7 +142,8 @@ state.pins = state.pins || [];
 state.hist = Array.isArray(state.hist) ? state.hist : [];
 state.inbox = Array.isArray(state.inbox) ? state.inbox : [];
 for (const p of state.pins) { if (!p.rep) p.rep = p.repeat ? 'visit' : 'none'; p.days = p.days || []; p.type = p.type || 'other'; p.notes = p.notes || ''; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+state.deleted = state.deleted && typeof state.deleted === 'object' ? state.deleted : {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} window.pinbyDirty?.(); };
 const pending = p => p.tasks.filter(x => !x.done).length;
 // ---- Dates ----
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -385,7 +406,7 @@ let delArmed = false;
 $('edDel').addEventListener('click', () => {
   if (!delArmed) { delArmed = true; $('edDel').textContent = t.deleteAsk; setTimeout(() => { delArmed = false; $('edDel').textContent = t.delete; }, 3000); return; }
   delArmed = false; $('edDel').textContent = t.delete;
-  state.pins = state.pins.filter(x => x.id !== editing.id); save(); close('editor'); refresh(); toast(t.deleted);
+  state.pins = state.pins.filter(x => x.id !== editing.id); state.deleted[editing.id] = Date.now(); save(); close('editor'); refresh(); toast(t.deleted);
 });
 $('edForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -397,6 +418,7 @@ $('edForm').addEventListener('submit', e => {
   Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, type: draftType, rep: draftRep, days: draftDays,
     notes: $('edNotes').value.trim().slice(0, 400), inside: false });
   if (p.rep === 'days') p.resetDay = dayKey();
+  p.upd = Date.now();
   if (isNew) state.pins.push(p);
   save(); close('editor'); refresh(); toast(t.saved);
   if (me) check(me);
@@ -511,7 +533,7 @@ function arrive(p, manual, silent) {
 }
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current) return;
-  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
+  current.tasks[+i].done = e.target.checked; current.upd = Date.now(); logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
@@ -638,6 +660,106 @@ function drawStatus() {
 }
 
 
+
+// ---------- Account (email code) + cloud backup (Supabase) ----------
+const CFG = window.PINBY_CONFIG || {};
+let sb = null, user = null, pushTimer = null, syncState = 'ok';
+try { if (CFG.url && CFG.key && window.supabase) sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, storageKey: 'pinby.auth', detectSessionInUrl: false } }); } catch {}
+const okEmail = m => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+function acctView(v) { ['acctOut', 'acctCode', 'acctIn', 'acctSoon'].forEach(id => { $(id).hidden = id !== v; }); }
+function drawAcct() {
+  if (!sb) return acctView('acctSoon');
+  if (user) {
+    acctView('acctIn');
+    $('acctWho').textContent = t.signedAs(user.email || '');
+    $('acctSync').textContent = syncState === 'busy' ? t.syncing : syncState === 'err' ? t.syncErr : t.synced;
+  } else if (!$('acctCode').hidden && $('acctCodeMail').dataset.m) acctView('acctCode');
+  else acctView('acctOut');
+}
+function openAcct() { drawAcct(); open('acct'); }
+$('logo').addEventListener('click', openAcct);
+$('acctLater').addEventListener('click', () => close('acct'));
+$('acctClose').addEventListener('click', () => close('acct'));
+$('acctClose2').addEventListener('click', () => close('acct'));
+$('acctForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('acctEmail').value.trim().toLowerCase();
+  if (!okEmail(m)) return toast(t.badEmail);
+  if (!$('acctPriv').checked) return toast(t.needPrivacy);
+  $('acctSend').disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } });
+  $('acctSend').disabled = false;
+  if (error) return toast(t.sendErr);
+  state.privacyAt = Date.now(); save();
+  $('acctCodeMail').dataset.m = m; $('acctCodeMail').textContent = t.codeSent(m);
+  $('acctCodeIn').value = ''; acctView('acctCode'); setTimeout(() => $('acctCodeIn').focus(), 50);
+});
+$('acctCodeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('acctCodeMail').dataset.m, code = $('acctCodeIn').value.replace(/\D/g, '');
+  if (code.length < 6) return toast(t.badCode);
+  $('acctVerify').disabled = true;
+  const { data, error } = await sb.auth.verifyOtp({ email: m, token: code, type: 'email' });
+  $('acctVerify').disabled = false;
+  if (error || !data?.user) return toast(t.badCode);
+  user = data.user; $('acctCodeMail').dataset.m = '';
+  close('acct'); toast(t.welcomeBack); await pull(); drawAcct();
+});
+$('acctOther').addEventListener('click', () => { $('acctCodeMail').dataset.m = ''; acctView('acctOut'); });
+$('acctOut2').addEventListener('click', async () => { await flush(); await sb.auth.signOut(); user = null; drawAcct(); });
+let acctDelArmed = false;
+$('acctDel').addEventListener('click', async () => {
+  if (!acctDelArmed) { acctDelArmed = true; $('acctDel').textContent = t.delAsk; setTimeout(() => { acctDelArmed = false; $('acctDel').textContent = t.delAcct; }, 4000); return; }
+  acctDelArmed = false; $('acctDel').textContent = t.delAcct;
+  const { error } = await sb.rpc('delete_me');
+  if (error) return toast(t.syncErr);
+  await sb.auth.signOut(); user = null; close('acct'); toast(t.delDone);
+});
+// Merge cloud and phone data: newest version of each place wins, history and inbox are combined
+function mergeRemote(r) {
+  if (!r || typeof r !== 'object') return;
+  const del = { ...(r.deleted || {}) };
+  for (const [k, v] of Object.entries(state.deleted)) del[k] = Math.max(del[k] || 0, v);
+  const byId = new Map(state.pins.map(p => [p.id, p]));
+  for (const p of Array.isArray(r.pins) ? r.pins : []) {
+    if (!p || typeof p.id !== 'string' || !Array.isArray(p.tasks)) continue;
+    const l = byId.get(p.id);
+    if (!l || (p.upd || 0) > (l.upd || 0)) byId.set(p.id, { ...p, inside: l ? l.inside : false });
+  }
+  state.pins = [...byId.values()].filter(p => !(del[p.id] >= (p.upd || 0)));
+  for (const p of state.pins) { if (!p.rep) p.rep = 'none'; p.days = p.days || []; p.type = p.type || 'other'; p.notes = p.notes || ''; }
+  state.deleted = del;
+  const hk = h => h.p + '|' + h.t + '|' + h.at, seen = new Set(state.hist.map(hk));
+  for (const h of Array.isArray(r.hist) ? r.hist : []) if (h && !seen.has(hk(h))) { state.hist.push(h); seen.add(hk(h)); }
+  state.hist.sort((a, b) => a.at - b.at);
+  const ids = new Set(state.inbox.map(x => x.id));
+  for (const x of Array.isArray(r.inbox) ? r.inbox : []) if (x && !ids.has(x.id)) state.inbox.push(x);
+  state.inbox.sort((a, b) => b.at - a.at);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  refresh(); drawBadge();
+}
+async function pull() {
+  if (!sb || !user) return;
+  const { data, error } = await sb.from('user_state').select('data').eq('user_id', user.id).maybeSingle();
+  if (!error && data) mergeRemote(data.data);
+  await push();
+}
+async function push() {
+  if (!sb || !user) return;
+  clearTimeout(pushTimer); pushTimer = null;
+  syncState = 'busy';
+  const data = { pins: state.pins.map(({ inside, ...p }) => p), hist: state.hist, inbox: state.inbox, deleted: state.deleted };
+  const { error } = await sb.from('user_state').upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
+  syncState = error ? 'err' : 'ok';
+  if ($('acct').classList.contains('open')) drawAcct();
+}
+const flush = () => (pushTimer ? push() : Promise.resolve());
+window.pinbyDirty = () => { if (sb && user) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 2500); } };
+addEventListener('online', () => { if (syncState === 'err') push(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (user) pull(); });
+if (sb) sb.auth.getSession().then(({ data }) => { user = data?.session?.user || null; if (user) pull(); });
+function askAccount() { if (sb && !user && !state.acctAsked) { state.acctAsked = true; save(); openAcct(); } }
+
 // ---------- Guided tour (first visit, can be replayed) ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let tourStep = -1, tourRun = 0, demoMarker = null;
@@ -710,6 +832,7 @@ async function begin() {
   keepAwake();
   await locate();
   if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+  askAccount();
 }
 $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }

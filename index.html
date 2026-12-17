@@ -16,8 +16,7 @@
 </head>
 <body>
 <header>
-  <img src="pinby-icono-192.png" alt="" width="36" height="36">
-  <b>Pinby</b>
+  <button id="logo" class="logo" aria-label="Tu cuenta"><img src="pinby-icono-192.png" alt="" width="36" height="36"><b>Pinby</b></button>
   <form id="search" role="search">
     <input id="q" type="search" data-i18n-ph="search" placeholder="Buscar dirección" autocomplete="off">
   </form>
@@ -118,6 +117,49 @@
   </div>
 </div>
 
+<!-- Account -->
+<div id="acct" class="sheet" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 data-i18n="acctTitle">Tu cuenta</h2>
+    <form id="acctForm">
+      <div id="acctOut">
+        <p data-i18n="acctIntro">Creá tu cuenta con tu mail: tus lugares quedan guardados aunque cambies de celular.</p>
+        <label><span data-i18n="email">Tu mail</span>
+          <input id="acctEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" data-i18n-ph="emailEx" placeholder="nombre@mail.com"></label>
+        <label class="check"><input type="checkbox" id="acctPriv"> <span><span data-i18n="privacyOk">Acepto la</span> <a href="privacidad.html" target="_blank" rel="noopener" data-i18n="privacyLink">política de privacidad</a></span></label>
+        <div class="row end">
+          <button type="button" id="acctLater" class="ghost" data-i18n="later2">Ahora no</button>
+          <button type="submit" id="acctSend" class="primary" data-i18n="sendCode">Mandarme un código</button>
+        </div>
+      </div>
+    </form>
+    <form id="acctCodeForm">
+      <div id="acctCode" hidden>
+        <p id="acctCodeMail" data-m=""></p>
+        <label><span data-i18n="code">Código</span>
+          <input id="acctCodeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="codein"></label>
+        <div class="row end">
+          <button type="button" id="acctOther" class="ghost" data-i18n="otherEmail">Usar otro mail</button>
+          <button type="submit" id="acctVerify" class="primary" data-i18n="verify">Entrar</button>
+        </div>
+      </div>
+    </form>
+    <div id="acctIn" hidden>
+      <p><b id="acctWho"></b></p>
+      <p class="small" id="acctSync"></p>
+      <div class="row end">
+        <button type="button" id="acctDel" class="ghost danger" data-i18n="delAcct">Borrar mi cuenta</button>
+        <button type="button" id="acctOut2" class="ghost" data-i18n="signOut">Cerrar sesión</button>
+        <button type="button" id="acctClose" class="primary" data-i18n="close">Cerrar</button>
+      </div>
+    </div>
+    <div id="acctSoon" hidden>
+      <p data-i18n="soon">Las cuentas llegan muy pronto.</p>
+      <div class="row end"><button type="button" id="acctClose2" class="primary" data-i18n="close">Cerrar</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- Inbox -->
 <div id="inbox" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
@@ -165,6 +207,8 @@
   </div>
 </div>
 
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="vendor/maplibre-gl-csp.js"></script>
 <script src="app.js"></script>
 </body>

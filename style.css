@@ -7,8 +7,6 @@ button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 18px
 button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 
 header{position:fixed;inset:0 0 auto 0;z-index:900;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--blue);color:#fff}
-header img{border-radius:9px}
-header b{font-size:20px;font-weight:800;letter-spacing:-.02em}
 #search{flex:1}
 #q{width:100%;height:42px;border:0;border-radius:12px;padding:0 14px;font-size:16px;background:#fff;color:var(--ink)}
 
@@ -167,3 +165,11 @@ textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);
 #list li.again{border:0;justify-content:center;padding-top:14px}
 #list li.again button{background:none;color:var(--blue);text-decoration:underline;font-weight:600}
 @media(prefers-reduced-motion:reduce){#spot,#tip{transition:none}.demo-pin{animation:none}}
+
+.logo{display:flex;align-items:center;gap:10px;background:none;color:#fff;padding:0;min-height:44px;flex:none}
+.logo img{border-radius:9px}
+.logo b{font-size:20px;font-weight:800;letter-spacing:-.02em}
+#acct [hidden]{display:none}
+.codein{width:100%;letter-spacing:.4em;font-size:22px!important;text-align:center;font-weight:700}
+.check a{color:var(--blue);font-weight:700}
+input[type=email]{display:block;width:100%;margin-top:6px}
