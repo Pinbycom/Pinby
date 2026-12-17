@@ -138,11 +138,25 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const KEY = 'pinby.v1';
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
-state.pins = state.pins || [];
-state.hist = Array.isArray(state.hist) ? state.hist : [];
-state.inbox = Array.isArray(state.inbox) ? state.inbox : [];
-for (const p of state.pins) { if (!p.rep) p.rep = p.repeat ? 'visit' : 'none'; p.days = p.days || []; p.type = p.type || 'other'; p.notes = p.notes || ''; }
-state.deleted = state.deleted && typeof state.deleted === 'object' ? state.deleted : {};
+// Keep only well-formed data, so damaged or tampered storage (or cloud copy) can't break the app
+const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+const oneOf = (v, list, dflt) => list.includes(v) ? v : dflt;
+function cleanData(s) {
+  s.pins = (Array.isArray(s.pins) ? s.pins : []).filter(p => p && typeof p === 'object'
+    && typeof p.id === 'string' && /^[a-z0-9]{1,20}$/.test(p.id) && num(p.lat, -90, 90) && num(p.lng, -180, 180)
+    && Array.isArray(p.tasks)).map(p => ({ ...p, name: String(p.name ?? '').slice(0, 60), r: num(p.r, 50, 1000) ? p.r : 200,
+    tasks: p.tasks.filter(x => x && typeof x.t === 'string').map(x => ({ ...x, t: x.t.slice(0, 80), done: !!x.done })),
+    rep: oneOf(p.rep, ['none', 'visit', 'days'], p.repeat ? 'visit' : 'none'),
+    days: (Array.isArray(p.days) ? p.days : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6),
+    type: oneOf(p.type, ['client', 'shop', 'home', 'work', 'health', 'other'], 'other'),
+    notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '' }));
+  s.hist = Array.isArray(s.hist) ? s.hist.filter(x => x && typeof x === 'object') : [];
+  s.inbox = Array.isArray(s.inbox) ? s.inbox.filter(x => x && typeof x === 'object') : [];
+  s.deleted = s.deleted && typeof s.deleted === 'object' && !Array.isArray(s.deleted) ? s.deleted : {};
+  if (!(s.lastPos && num(s.lastPos.lat, -90, 90) && num(s.lastPos.lng, -180, 180))) delete s.lastPos;
+  return s;
+}
+cleanData(state);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} window.pinbyDirty?.(); };
 const pending = p => p.tasks.filter(x => !x.done).length;
 // ---- Dates ----
@@ -287,11 +301,11 @@ function drawList() {
   }).sort((a, b) => (b.n > 0) - (a.n > 0) || (a.d ?? 0) - (b.d ?? 0));
   const repTxt = p => p.rep === 'visit' ? t.everyVisit : p.rep === 'days' ? t.every(p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => t.daysLong[i]).join(', ')) : '';
   ul.innerHTML = rows.map(({ p, n, d }) => `
-    <li data-edit="${p.id}">
+    <li data-edit="${esc(p.id)}">
       <div class="pinic" style="background:${n ? typeOf(p).c : '#c9cfe2'}">${icon(p.type, 20, '#fff')}${n ? `<i>${n}</i>` : ''}</div>
       <div class="txt"><b>${esc(p.name)}</b><small>${esc(!activeToday(p) ? t.notToday : n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}${repTxt(p) ? ' · ' + esc(repTxt(p)) : ''}</small></div>
-      <button data-go="${p.id}" class="go">${esc(t.go)}</button>
-      <button data-try="${p.id}">${esc(t.tryIt)}</button>
+      <button data-go="${esc(p.id)}" class="go">${esc(t.go)}</button>
+      <button data-try="${esc(p.id)}">${esc(t.tryIt)}</button>
     </li>`).join('') + again;
 }
 $('list').addEventListener('click', e => {
@@ -727,7 +741,6 @@ function mergeRemote(r) {
     if (!l || (p.upd || 0) > (l.upd || 0)) byId.set(p.id, { ...p, inside: l ? l.inside : false });
   }
   state.pins = [...byId.values()].filter(p => !(del[p.id] >= (p.upd || 0)));
-  for (const p of state.pins) { if (!p.rep) p.rep = 'none'; p.days = p.days || []; p.type = p.type || 'other'; p.notes = p.notes || ''; }
   state.deleted = del;
   const hk = h => h.p + '|' + h.t + '|' + h.at, seen = new Set(state.hist.map(hk));
   for (const h of Array.isArray(r.hist) ? r.hist : []) if (h && !seen.has(hk(h))) { state.hist.push(h); seen.add(hk(h)); }
@@ -735,6 +748,7 @@ function mergeRemote(r) {
   const ids = new Set(state.inbox.map(x => x.id));
   for (const x of Array.isArray(r.inbox) ? r.inbox : []) if (x && !ids.has(x.id)) state.inbox.push(x);
   state.inbox.sort((a, b) => b.at - a.at);
+  cleanData(state);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
   refresh(); drawBadge();
 }
