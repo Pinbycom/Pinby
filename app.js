@@ -30,7 +30,7 @@ const T = {
     days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
     types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
     every: d => 'Los ' + d, everyVisit: 'Cada visita', notToday: 'Hoy no toca',
-    inboxTitle: 'Avisos', inboxEmpty: 'Acá vas a ver tu resumen semanal, tus rachas y tus llegadas.',
+    inboxTitle: 'Avisos', welcomeTitle: '¡Bienvenido a Pinby!', welcomeMsg: 'Acá te van a llegar tus llegadas, tus rachas y cada lunes el resumen de tu semana.', inboxEmpty: 'Acá vas a ver tu resumen semanal, tus rachas y tus llegadas.',
     thisWeek: 'Esta semana', tasksDone: n => n === 1 ? 'tarea cumplida' : 'tareas cumplidas', places: n => n === 1 ? 'lugar' : 'lugares',
     streak: n => n === 1 ? 'día de racha' : 'días de racha',
     weekMsg: (n, m) => `La semana pasada cumpliste ${n} ${n === 1 ? 'tarea' : 'tareas'} en ${m} ${m === 1 ? 'lugar' : 'lugares'}.`,
@@ -68,7 +68,7 @@ const T = {
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
     types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
     every: d => d, everyVisit: 'Every visit', notToday: 'Not today',
-    inboxTitle: 'Notifications', inboxEmpty: "Here you'll see your weekly summary, streaks and arrivals.",
+    inboxTitle: 'Notifications', welcomeTitle: 'Welcome to Pinby!', welcomeMsg: "Here you'll get your arrivals, your streaks and every Monday a summary of your week.", inboxEmpty: "Here you'll see your weekly summary, streaks and arrivals.",
     thisWeek: 'This week', tasksDone: n => n === 1 ? 'task done' : 'tasks done', places: n => n === 1 ? 'place' : 'places',
     streak: n => n === 1 ? 'day streak' : 'day streak',
     weekMsg: (n, m) => `Last week you completed ${n} ${n === 1 ? 'task' : 'tasks'} at ${m} ${m === 1 ? 'place' : 'places'}.`,
@@ -103,6 +103,7 @@ state.pins = (Array.isArray(state.pins) ? state.pins : []).filter(p => p && type
   notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '' }));
 state.hist = Array.isArray(state.hist) ? state.hist.filter(x => x && typeof x === 'object') : [];
 state.inbox = Array.isArray(state.inbox) ? state.inbox.filter(x => x && typeof x === 'object') : [];
+if (!(state.lastPos && num(state.lastPos.lat, -90, 90) && num(state.lastPos.lng, -180, 180))) delete state.lastPos;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 const pending = p => p.tasks.filter(x => !x.done).length;
 // ---- Dates ----
@@ -184,7 +185,7 @@ try {
   maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js');
   map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
-    center: [-58.3816, -34.6037], zoom: 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+    center: state.lastPos ? [state.lastPos.lng, state.lastPos.lat] : [-58.3816, -34.6037], zoom: state.lastPos ? 15 : 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
   });
   map.touchZoomRotate.disableRotation();
 } catch (err) {
@@ -204,7 +205,12 @@ map.on('load', () => {
   map.addLayer({ id: 'acc-fill', type: 'fill', source: 'acc', paint: { 'fill-color': '#2f7bff', 'fill-opacity': .12 } });
   drawPins();
 });
-const flyTo = (lat, lng, zoom = 16) => map.flyTo({ center: [lng, lat], zoom: Math.max(zoom, map.getZoom()), speed: 1.6 });
+function flyTo(lat, lng, zoom = 16) {
+  const c = map.getCenter(), far = dist(c.lat, c.lng, lat, lng) > 30000;
+  // Long jumps go straight there: an animated flight that gets interrupted can leave the map zoomed out
+  if (far || !mapReady) map.jumpTo({ center: [lng, lat], zoom });
+  else map.flyTo({ center: [lng, lat], zoom: Math.max(zoom, map.getZoom()), speed: 1.6 });
+}
 function circle(lat, lng, r, props) {
   const pts = [], k = r / 6371000;
   for (let i = 0; i <= 64; i++) {
@@ -298,7 +304,6 @@ function drawBadge() {
   $('badge').hidden = !n; $('badge').textContent = n > 9 ? '9+' : n;
 }
 function openInbox() {
-  $('weekCard').innerHTML = `<p class="sect">${esc(t.thisWeek)}</p>` + statsHtml();
   const ic = { week: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', streak: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>', arrive: '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>' };
   $('inboxList').innerHTML = state.inbox.length ? state.inbox.map(x => `<li class="${x.read ? '' : 'new'}"><span class="ib ${esc(x.kind)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic[x.kind] || ic.arrive}</svg></span><div><b>${esc(x.title)}</b><p>${esc(x.body)}</p><small>${esc(dayLabel(new Date(x.at)))}</small></div></li>`).join('')
     : `<li class="empty">${esc(t.inboxEmpty)}</li>`;
@@ -488,7 +493,9 @@ function arrive(p, manual, silent) {
 }
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current) return;
-  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); resetRepeats(); weeklyCheck(); drawBadge();
+  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); resetRepeats(); weeklyCheck();
+if (!state.inbox.length && !state.welcomed) { state.welcomed = true; pushInbox('streak', t.welcomeTitle, t.welcomeMsg); }
+drawBadge();
 refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
@@ -540,7 +547,8 @@ function onPos(g) {
     meMarker = new maplibregl.Marker({ element: el }).setLngLat([me.lng, me.lat]).addTo(map);
   } else meMarker.setLngLat([me.lng, me.lat]);
   if (mapReady) map.getSource('acc').setData({ type: 'FeatureCollection', features: me.acc < 2000 ? [circle(me.lat, me.lng, me.acc)] : [] });
-  if (!followed) { followed = true; flyTo(me.lat, me.lng, 16); }
+  if (!followed) { followed = true; flyTo(me.lat, me.lng, 15); }
+  if (!state.lastPos || dist(state.lastPos.lat, state.lastPos.lng, me.lat, me.lng) > 200) { state.lastPos = { lat: me.lat, lng: me.lng }; save(); }
   check(me);
   if (Date.now() - lastListDraw > 5000) { lastListDraw = Date.now(); drawList(); }
   drawStatus();
@@ -627,6 +635,8 @@ $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-resetRepeats(); weeklyCheck(); drawBadge();
+resetRepeats(); weeklyCheck();
+if (!state.inbox.length && !state.welcomed) { state.welcomed = true; pushInbox('streak', t.welcomeTitle, t.welcomeMsg); }
+drawBadge();
 refresh();
 }
