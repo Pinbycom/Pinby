@@ -482,14 +482,7 @@ function arrive(p, manual, silent) {
 }
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current) return;
-  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); resetRepeats(); weeklyCheck();
-// Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
-state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
-for (const x of state.inbox) if (x.title === t.welcomeTitle) x.body = t.welcomeMsg;
-if (!state.inbox.length && !state.welcomed) { state.welcomed = true; pushInbox('streak', t.welcomeTitle, t.welcomeMsg); }
-save();
-drawBadge();
-refresh();
+  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
