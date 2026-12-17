@@ -20,6 +20,7 @@
   <form id="search" role="search">
     <input id="q" type="search" data-i18n-ph="search" placeholder="Buscar dirección" autocomplete="off">
   </form>
+  <button id="bell" class="bell" aria-label="Avisos"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="badge" hidden></span></button>
 </header>
 <ul id="sug" hidden></ul>
 
@@ -30,8 +31,12 @@
 
 <section id="panel">
   <div class="grip"></div>
-  <h2 data-i18n="myPins">Mis lugares</h2>
+  <div class="tabs" role="tablist">
+    <button id="tabPlaces" class="on" role="tab" data-i18n="myPins">Mis lugares</button>
+    <button id="tabHist" role="tab" data-i18n="history">Historial</button>
+  </div>
   <ul id="list"></ul>
+  <div id="hist" hidden></div>
 </section>
 
 <!-- Start screen -->
@@ -63,7 +68,17 @@
       <button type="button" data-r="200">200 m</button>
       <button type="button" data-r="500">500 m</button>
     </div>
-    <label class="check"><input type="checkbox" id="edRepeat"> <span data-i18n="repeat">Repetir cada vez que vuelva (clientes)</span></label>
+    <span class="lbl" data-i18n="kind">Tipo de lugar</span>
+    <div class="types" id="edType"></div>
+    <span class="lbl" data-i18n="repeatLbl">¿Se repiten las tareas?</span>
+    <div class="seg" id="edRep">
+      <button type="button" data-v="none" data-i18n="repNone">No</button>
+      <button type="button" data-v="visit" data-i18n="repVisit">Cada visita</button>
+      <button type="button" data-v="days" data-i18n="repDays">Ciertos días</button>
+    </div>
+    <div class="days" id="edDays" hidden></div>
+    <label><span data-i18n="notes">Notas</span> <small class="muted" data-i18n="notesHint">(no salen en el aviso)</small>
+      <textarea id="edNotes" rows="5" maxlength="400" data-i18n-ph="notesEx" placeholder="Ej: Rosa 11 5555-1234. Abre 9 a 13. Pagar en efectivo."></textarea></label>
     <div class="row end">
       <button type="button" id="edDel" class="ghost danger" data-i18n="delete">Borrar</button>
       <button type="button" id="edCancel" class="ghost" data-i18n="cancel">Cancelar</button>
@@ -78,6 +93,7 @@
     <p class="kicker" data-i18n="youArrived">Llegaste a</p>
     <h1 id="arName"></h1>
     <ul id="arTasks" class="checklist"></ul>
+    <details id="arNotesBox" class="notes"><summary data-i18n="notes">Notas</summary><p id="arNotes"></p></details>
     <div class="row end">
       <button id="arLater" class="ghost" data-i18n="later">Después</button>
       <button id="arDone" class="primary" data-i18n="ready">Listo</button>
@@ -98,6 +114,16 @@
       <p class="small" data-i18n="testHelp">No pasa nada: igual te voy a avisar con sonido, vibración y esta pantalla mientras Pinby esté abierto. Para activar las notificaciones: tocá el candado al lado de la dirección, entrá a Permisos y activá Notificaciones.</p>
       <button id="testOk" class="primary" data-i18n="ok">Entendido</button>
     </div>
+  </div>
+</div>
+
+<!-- Inbox -->
+<div id="inbox" class="sheet" role="dialog" aria-modal="true">
+  <div class="card">
+    <h2 data-i18n="inboxTitle">Avisos</h2>
+    <div id="weekCard" class="weekcard"></div>
+    <ul id="inboxList" class="inbox"></ul>
+    <div class="row end"><button id="inboxClose" class="primary" data-i18n="close">Cerrar</button></div>
   </div>
 </div>
 

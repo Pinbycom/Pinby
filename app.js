@@ -24,7 +24,20 @@ const T = {
     activate: 'Activar', needTask: 'Agregá al menos una cosa para hacer', saved: 'Guardado',
     notFound: 'No encontré esa dirección', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
     arrivedNotif: name => 'Llegaste a ' + name, deleted: 'Lugar borrado', allDoneToast: '¡Todo hecho en este lugar!',
-    deleteAsk: '¿Borrar este lugar?'
+    deleteAsk: '¿Borrar este lugar?',
+    history: 'Historial', kind: 'Tipo de lugar', repeatLbl: '¿Se repiten las tareas?', repNone: 'No', repVisit: 'Cada visita', repDays: 'Ciertos días',
+    notes: 'Notas', notesHint: '(no salen en el aviso)', notesEx: 'Ej: Rosa 11 5555-1234. Abre 9 a 13. Pagar en efectivo.',
+    days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
+    types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
+    every: d => 'Los ' + d, everyVisit: 'Cada visita', notToday: 'Hoy no toca',
+    inboxTitle: 'Avisos', inboxEmpty: 'Acá vas a ver tu resumen semanal, tus rachas y tus llegadas.',
+    thisWeek: 'Esta semana', tasksDone: n => n === 1 ? 'tarea cumplida' : 'tareas cumplidas', places: n => n === 1 ? 'lugar' : 'lugares',
+    streak: n => n === 1 ? 'día de racha' : 'días de racha',
+    weekMsg: (n, m) => `La semana pasada cumpliste ${n} ${n === 1 ? 'tarea' : 'tareas'} en ${m} ${m === 1 ? 'lugar' : 'lugares'}.`,
+    weekTitle: 'Resumen semanal', streakTitle: n => `¡${n} días seguidos!`, streakMsg: 'Seguís cumpliendo todos los días. Así se hace.',
+    arrivedMsg: n => n === 1 ? '1 tarea pendiente' : n + ' tareas pendientes',
+    histEmpty: 'Cuando tildes tareas, las vas a ver acá con la fecha.', today: 'Hoy', yesterday: 'Ayer',
+    dateFmt: d => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
   },
   en: {
     search: 'Search address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
@@ -49,7 +62,20 @@ const T = {
     activate: 'Turn on', needTask: 'Add at least one thing to do', saved: 'Saved',
     notFound: "Couldn't find that address", testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
     arrivedNotif: name => 'You arrived at ' + name, deleted: 'Place deleted', allDoneToast: 'All done here!',
-    deleteAsk: 'Delete this place?'
+    deleteAsk: 'Delete this place?',
+    history: 'History', kind: 'Place type', repeatLbl: 'Do the tasks repeat?', repNone: 'No', repVisit: 'Every visit', repDays: 'Some days',
+    notes: 'Notes', notesHint: "(not shown in the reminder)", notesEx: 'E.g. Rosa 555-1234. Open 9 to 1. Pays cash.',
+    days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
+    types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
+    every: d => d, everyVisit: 'Every visit', notToday: 'Not today',
+    inboxTitle: 'Notifications', inboxEmpty: "Here you'll see your weekly summary, streaks and arrivals.",
+    thisWeek: 'This week', tasksDone: n => n === 1 ? 'task done' : 'tasks done', places: n => n === 1 ? 'place' : 'places',
+    streak: n => n === 1 ? 'day streak' : 'day streak',
+    weekMsg: (n, m) => `Last week you completed ${n} ${n === 1 ? 'task' : 'tasks'} at ${m} ${m === 1 ? 'place' : 'places'}.`,
+    weekTitle: 'Weekly summary', streakTitle: n => `${n} days in a row!`, streakMsg: 'You keep getting things done every day. Nice.',
+    arrivedMsg: n => n === 1 ? '1 task pending' : n + ' tasks pending',
+    histEmpty: "When you check off tasks, you'll see them here with the date.", today: 'Today', yesterday: 'Yesterday',
+    dateFmt: d => d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }),
   }
 };
 const lang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
@@ -64,14 +90,80 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const KEY = 'pinby.v1';
 let state;
 try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
-// Keep only well-formed pins, so damaged or tampered storage can't break the app
+// Keep only well-formed data, so damaged or tampered storage can't break the app
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+const oneOf = (v, list, dflt) => list.includes(v) ? v : dflt;
 state.pins = (Array.isArray(state.pins) ? state.pins : []).filter(p => p && typeof p === 'object'
   && typeof p.id === 'string' && /^[a-z0-9]{1,20}$/.test(p.id) && num(p.lat, -90, 90) && num(p.lng, -180, 180)
   && Array.isArray(p.tasks)).map(p => ({ ...p, name: String(p.name ?? '').slice(0, 60), r: num(p.r, 50, 1000) ? p.r : 200,
-  tasks: p.tasks.filter(x => x && typeof x.t === 'string').map(x => ({ t: x.t.slice(0, 80), done: !!x.done })) }));
+  tasks: p.tasks.filter(x => x && typeof x.t === 'string').map(x => ({ ...x, t: x.t.slice(0, 80), done: !!x.done })),
+  rep: oneOf(p.rep, ['none', 'visit', 'days'], p.repeat ? 'visit' : 'none'),
+  days: (Array.isArray(p.days) ? p.days : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6),
+  type: oneOf(p.type, ['client', 'shop', 'home', 'work', 'health', 'other'], 'other'),
+  notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '' }));
+state.hist = Array.isArray(state.hist) ? state.hist.filter(x => x && typeof x === 'object') : [];
+state.inbox = Array.isArray(state.inbox) ? state.inbox.filter(x => x && typeof x === 'object') : [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 const pending = p => p.tasks.filter(x => !x.done).length;
+// ---- Dates ----
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const weekStart = (d = new Date()) => { const x = startOfDay(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+// ---- Place types ----
+const TYPES = {
+  client: { c: '#1B2B6B', i: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
+  shop: { c: '#FF6B5B', i: '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
+  home: { c: '#1E9E78', i: '<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/>' },
+  work: { c: '#6D4AFF', i: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>' },
+  health: { c: '#0E8FD6', i: '<path d="M12 5v14M5 12h14"/>' },
+  other: { c: '#E8930C', i: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>' }
+};
+const typeOf = p => TYPES[p.type] || TYPES.other;
+const icon = (k, size = 20, color = 'currentColor') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${(TYPES[k] || TYPES.other).i}</svg>`;
+// ---- Repeating tasks ----
+const activeToday = p => p.rep !== 'days' || p.days.includes(new Date().getDay());
+function resetRepeats() {
+  const k = dayKey(); let changed = false;
+  for (const p of state.pins) if (p.rep === 'days' && activeToday(p) && p.resetDay !== k) {
+    p.tasks.forEach(x => (x.done = false)); p.resetDay = k; changed = true;
+  }
+  if (changed) save();
+}
+const isLive = p => activeToday(p) && (pending(p) > 0 || p.rep === 'visit');
+// ---- History, streak, inbox ----
+function logDone(p, task, done) {
+  if (done) state.hist.push({ p: p.id, n: p.name, ty: p.type, t: task, at: Date.now() });
+  else { const k = dayKey(); for (let i = state.hist.length - 1; i >= 0; i--) { const h = state.hist[i]; if (h.p === p.id && h.t === task && dayKey(new Date(h.at)) === k) { state.hist.splice(i, 1); break; } } }
+  if (state.hist.length > 3000) state.hist.splice(0, state.hist.length - 3000);
+}
+function streak() {
+  const days = new Set(state.hist.map(h => dayKey(new Date(h.at))));
+  const d = startOfDay(); if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0; while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function weekStats(from, to) {
+  const hs = state.hist.filter(h => h.at >= +from && h.at < +to);
+  return { n: hs.length, m: new Set(hs.map(h => h.p)).size };
+}
+function pushInbox(kind, title, body) {
+  state.inbox.unshift({ id: uid(), kind, title, body, at: Date.now(), read: false });
+  if (state.inbox.length > 100) state.inbox.length = 100;
+  save(); drawBadge();
+}
+function weeklyCheck() {
+  const ws = +weekStart();
+  if (state.weekOf && state.weekOf < ws) {
+    const prev = new Date(ws); prev.setDate(prev.getDate() - 7);
+    const st = weekStats(Math.max(+prev, state.weekOf), ws);
+    if (st.n) pushInbox('week', t.weekTitle, t.weekMsg(st.n, st.m));
+  }
+  if (state.weekOf !== ws) { state.weekOf = ws; save(); }
+}
+function streakCheck() {
+  const n = streak();
+  if ([3, 7, 14, 30, 60, 100].includes(n) && state.streakNote !== n + dayKey()) { state.streakNote = n + dayKey(); pushInbox('streak', t.streakTitle(n), t.streakMsg); }
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function dist(a, b, c, d) {
   const R = 6371000, r = Math.PI / 180;
@@ -121,21 +213,21 @@ function circle(lat, lng, r, props) {
   }
   return { type: 'Feature', properties: props || {}, geometry: { type: 'Polygon', coordinates: [pts] } };
 }
-const pinSvg = (fill) => `<svg class="pinby-marker" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg"><path d="M17 43C17 43 32 27 32 16.5A15 15 0 0 0 2 16.5C2 27 17 43 17 43Z" fill="${fill}" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="16" r="6" fill="#FF6B5B" stroke="#fff" stroke-width="2"/></svg>`;
+const pinSvg = (fill, k) => `<svg class="pinby-marker" viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg"><path d="M17 43C17 43 32 27 32 16.5A15 15 0 0 0 2 16.5C2 27 17 43 17 43Z" fill="${fill}" stroke="#fff" stroke-width="2.5"/><circle cx="17" cy="16" r="9.5" fill="#fff"/><g transform="translate(10.5 9.5) scale(.54)" fill="none" stroke="${fill}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${(TYPES[k] || TYPES.other).i}</g></svg>`;
 let markers = [], meMarker = null, me = null, followed = false;
 
 function drawPins() {
   markers.forEach(m => m.remove()); markers = [];
   for (const p of state.pins) {
-    const on = pending(p) > 0;
+    const on = isLive(p);
     const el = document.createElement('div');
-    el.innerHTML = pinSvg(on ? '#1B2B6B' : '#9aa3c0');
+    el.innerHTML = pinSvg(on ? typeOf(p).c : '#9aa3c0', p.type);
     el.style.cursor = 'pointer';
     el.addEventListener('click', e => { e.stopPropagation(); openEditor(p); });
     if (mapOk) markers.push(new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([p.lng, p.lat]).addTo(map));
   }
   if (mapReady) map.getSource('radii').setData({ type: 'FeatureCollection',
-    features: state.pins.map(p => circle(p.lat, p.lng, p.r, { c: pending(p) ? '#1B2B6B' : '#9aa3c0' })) });
+    features: state.pins.map(p => circle(p.lat, p.lng, p.r, { c: isLive(p) ? typeOf(p).c : '#9aa3c0' })) });
 }
 
 // ---------- List ----------
@@ -143,27 +235,78 @@ function drawList() {
   const ul = $('list');
   if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>`; return; }
   const rows = state.pins.map(p => {
-    const n = pending(p);
+    const n = activeToday(p) ? pending(p) : 0;
     const d = me ? dist(me.lat, me.lng, p.lat, p.lng) : null;
     return { p, n, d };
   }).sort((a, b) => (b.n > 0) - (a.n > 0) || (a.d ?? 0) - (b.d ?? 0));
+  const repTxt = p => p.rep === 'visit' ? t.everyVisit : p.rep === 'days' ? t.every(p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => t.daysLong[i]).join(', ')) : '';
   ul.innerHTML = rows.map(({ p, n, d }) => `
-    <li>
-      <div class="pinic ${n ? '' : 'done'}">${n || '✓'}</div>
-      <div class="txt"><b>${esc(p.name)}</b><small>${esc(n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}</small></div>
+    <li data-edit="${esc(p.id)}">
+      <div class="pinic" style="background:${n ? typeOf(p).c : '#c9cfe2'}">${icon(p.type, 20, '#fff')}${n ? `<i>${n}</i>` : ''}</div>
+      <div class="txt"><b>${esc(p.name)}</b><small>${esc(!activeToday(p) ? t.notToday : n ? t.pending(n) : t.allDone)}${d != null ? ' · ' + esc(t.away(d)) : ''}${repTxt(p) ? ' · ' + esc(repTxt(p)) : ''}</small></div>
       <button data-go="${esc(p.id)}" class="go">${esc(t.go)}</button>
       <button data-try="${esc(p.id)}">${esc(t.tryIt)}</button>
-      <button data-edit="${esc(p.id)}">${esc(t.edit)}</button>
     </li>`).join('');
 }
 $('list').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button,li[data-edit]'); if (!b) return;
   const p = state.pins.find(x => x.id === (b.dataset.edit || b.dataset.try || b.dataset.go)); if (!p) return;
   if (b.dataset.go) openGo(p);
   else if (b.dataset.edit) openEditor(p);
   else { flyTo(p.lat, p.lng); arrive(p, true); }
 });
-function refresh() { drawPins(); drawList(); drawStatus(); }
+function refresh() { drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
+
+// ---------- Tabs: places / history ----------
+function showTab(h) {
+  $('tabPlaces').classList.toggle('on', !h); $('tabHist').classList.toggle('on', h);
+  $('list').hidden = h; $('hist').hidden = !h;
+  if (h) drawHist();
+}
+$('tabPlaces').addEventListener('click', () => showTab(false));
+$('tabHist').addEventListener('click', () => showTab(true));
+function dayLabel(d) {
+  const k = dayKey(d), y = startOfDay(); y.setDate(y.getDate() - 1);
+  return k === dayKey() ? t.today : k === dayKey(y) ? t.yesterday : t.dateFmt(d);
+}
+function weekBars() {
+  const ws = weekStart(), counts = [];
+  for (let i = 0; i < 7; i++) { const a = new Date(ws); a.setDate(a.getDate() + i); const b = new Date(a); b.setDate(b.getDate() + 1); counts.push({ d: a, n: weekStats(a, b).n }); }
+  const max = Math.max(1, ...counts.map(c => c.n)), today = dayKey();
+  return `<div class="bars">${counts.map(c => `<div class="bar${dayKey(c.d) === today ? ' now' : ''}"><span>${c.n || ''}</span><div style="height:${Math.round(c.n / max * 100)}%"></div><b>${esc(t.days[c.d.getDay()])}</b></div>`).join('')}</div>`;
+}
+function statsHtml() {
+  const w = weekStats(weekStart(), Date.now() + 1), s = streak();
+  return `<div class="stats"><div><strong>${w.n}</strong><span>${esc(t.tasksDone(w.n))}</span></div><div><strong>${w.m}</strong><span>${esc(t.places(w.m))}</span></div><div class="fire"><strong>${s}</strong><span>${esc(t.streak(s))}</span></div></div>`;
+}
+function drawHist() {
+  const hs = state.hist.slice().reverse().slice(0, 300);
+  let html = `<p class="sect">${esc(t.thisWeek)}</p>` + statsHtml() + weekBars();
+  if (!hs.length) html += `<p class="empty">${esc(t.histEmpty)}</p>`;
+  let last = '';
+  for (const h of hs) {
+    const d = new Date(h.at), k = dayKey(d);
+    if (k !== last) { html += `<p class="sect">${esc(dayLabel(d))}</p>`; last = k; }
+    html += `<div class="hrow"><span class="hic" style="background:${(TYPES[h.ty] || TYPES.other).c}">${icon(h.ty, 16, '#fff')}</span><div><b>${esc(h.t)}</b><small>${esc(h.n)} · ${d.toLocaleTimeString(lang === 'es' ? 'es-AR' : 'en-US', { hour: '2-digit', minute: '2-digit' })}</small></div></div>`;
+  }
+  $('hist').innerHTML = html;
+}
+
+// ---------- Inbox (notifications section) ----------
+function drawBadge() {
+  const n = state.inbox.filter(x => !x.read).length;
+  $('badge').hidden = !n; $('badge').textContent = n > 9 ? '9+' : n;
+}
+function openInbox() {
+  $('weekCard').innerHTML = `<p class="sect">${esc(t.thisWeek)}</p>` + statsHtml();
+  const ic = { week: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', streak: '<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/>', arrive: '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>' };
+  $('inboxList').innerHTML = state.inbox.length ? state.inbox.map(x => `<li class="${x.read ? '' : 'new'}"><span class="ib ${esc(x.kind)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic[x.kind] || ic.arrive}</svg></span><div><b>${esc(x.title)}</b><p>${esc(x.body)}</p><small>${esc(dayLabel(new Date(x.at)))}</small></div></li>`).join('')
+    : `<li class="empty">${esc(t.inboxEmpty)}</li>`;
+  open('inbox');
+  state.inbox.forEach(x => (x.read = true)); save(); drawBadge();
+}
+$('bell').addEventListener('click', openInbox);
+$('inboxClose').addEventListener('click', () => close('inbox'));
 
 // ---------- Directions (Google Maps / Waze, with live traffic) ----------
 function openGo(p) {
@@ -178,10 +321,19 @@ $('goGoogle').addEventListener('click', () => close('go'));
 $('goWaze').addEventListener('click', () => close('go'));
 
 // ---------- Editor ----------
-let editing = null, draftTasks = [], draftR = 200;
+let editing = null, draftTasks = [], draftR = 200, draftType = 'other', draftRep = 'none', draftDays = [];
+$('edType').innerHTML = Object.keys(TYPES).map(k => `<button type="button" data-k="${k}" style="--c:${TYPES[k].c}">${icon(k, 20)}<span>${esc(t.types[k])}</span></button>`).join('');
+$('edDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" data-d="${i}" aria-label="${esc(t.daysLong[i])}">${esc(t.days[i])}</button>`).join('');
+$('edType').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { draftType = b.dataset.k; drawDraft(); } });
+$('edRep').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { draftRep = v; if (v === 'days' && !draftDays.length) draftDays = [new Date().getDay()]; drawDraft(); } });
+$('edDays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; draftDays = draftDays.includes(d) ? draftDays.filter(x => x !== d) : [...draftDays, d]; drawDraft(); });
 function drawDraft() {
   $('edTasks').innerHTML = draftTasks.map((x, i) => `<li><span>${esc(x.t)}</span><button type="button" data-rm="${i}" aria-label="Quitar">×</button></li>`).join('');
   document.querySelectorAll('#edRadius button').forEach(b => b.classList.toggle('on', +b.dataset.r === draftR));
+  document.querySelectorAll('#edType button').forEach(b => b.classList.toggle('on', b.dataset.k === draftType));
+  document.querySelectorAll('#edRep button').forEach(b => b.classList.toggle('on', b.dataset.v === draftRep));
+  $('edDays').hidden = draftRep !== 'days';
+  document.querySelectorAll('#edDays button').forEach(b => b.classList.toggle('on', draftDays.includes(+b.dataset.d)));
 }
 function openEditor(p, latlng) {
   editing = p || { id: null, lat: latlng.lat, lng: latlng.lng };
@@ -189,7 +341,8 @@ function openEditor(p, latlng) {
   $('edName').value = p ? p.name : '';
   draftTasks = p ? p.tasks.map(x => ({ ...x })) : [];
   draftR = p ? p.r : 200;
-  $('edRepeat').checked = p ? !!p.repeat : false;
+  draftType = p ? p.type : 'other'; draftRep = p ? p.rep : 'none'; draftDays = p ? p.days.slice() : [];
+  $('edNotes').value = p ? p.notes : '';
   $('edDel').hidden = !p;
   $('edNew').value = '';
   drawDraft(); open('editor');
@@ -216,7 +369,10 @@ $('edForm').addEventListener('submit', e => {
   if (!draftTasks.length) { toast(t.needTask); $('edNew').focus(); return; }
   const isNew = !editing.id;
   const p = isNew ? { id: uid(), lat: editing.lat, lng: editing.lng, created: Date.now() } : state.pins.find(x => x.id === editing.id);
-  Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, repeat: $('edRepeat').checked, inside: false });
+  if (draftRep === 'days' && !draftDays.length) draftRep = 'none';
+  Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, type: draftType, rep: draftRep, days: draftDays,
+    notes: $('edNotes').value.trim().slice(0, 400), inside: false });
+  if (p.rep === 'days') p.resetDay = dayKey();
   if (isNew) state.pins.push(p);
   save(); close('editor'); refresh(); toast(t.saved);
   if (me) check(me);
@@ -315,14 +471,16 @@ async function notify(title, body, pinId) {
 }
 let current = null;
 function arrive(p, manual, silent) {
-  if (p.repeat && !manual && !pending(p)) p.tasks.forEach(x => (x.done = false));
+  if (p.rep === 'visit' && !manual && !pending(p)) p.tasks.forEach(x => (x.done = false));
   const list = p.tasks.filter(x => !x.done);
   if (!list.length && !manual) return;
   current = p;
   $('arName').textContent = p.name;
   $('arTasks').innerHTML = p.tasks.map((x, i) => `<li><label><input type="checkbox" data-i="${i}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label></li>`).join('');
+  $('arNotesBox').hidden = !p.notes; $('arNotes').textContent = p.notes || ''; $('arNotesBox').open = false;
   open('arrive');
   if (silent) return;
+  if (!manual) pushInbox('arrive', t.arrivedNotif(p.name), t.arrivedMsg(list.length));
   chime();
   try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
   notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), p.id);
@@ -330,7 +488,8 @@ function arrive(p, manual, silent) {
 }
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current) return;
-  current.tasks[+i].done = e.target.checked; save(); refresh();
+  current.tasks[+i].done = e.target.checked; logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); resetRepeats(); weeklyCheck(); drawBadge();
+refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
@@ -359,13 +518,14 @@ $('testOk').addEventListener('click', () => { close('test'); document.querySelec
 // ---------- Location watching (geofence) ----------
 let gpsOk = null;
 function check(pos) {
+  resetRepeats();
   for (const p of state.pins) {
     const d = dist(pos.lat, pos.lng, p.lat, p.lng);
     const slack = Math.min(pos.acc || 0, 60);
     if (!p.inside && d <= p.r + slack) {
       p.inside = true; save();
       const recent = p.lastFired && Date.now() - p.lastFired < 5 * 60 * 1000;
-      if (!recent && (pending(p) || p.repeat)) arrive(p, false);
+      if (!recent && isLive(p)) arrive(p, false);
     } else if (p.inside && d > p.r * 1.5 + slack + 30) {
       p.inside = false; save();
     }
@@ -434,12 +594,12 @@ async function keepAwake() {
   drawStatus();
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { keepAwake(); if (me) check(me); }
+  if (document.visibilityState === 'visible') { keepAwake(); resetRepeats(); weeklyCheck(); refresh(); if (me) check(me); }
 });
 
 function drawStatus() {
   const s = $('status');
-  const active = state.pins.filter(p => pending(p) || p.repeat).length;
+  const active = state.pins.filter(isLive).length;
   if (gpsOk === false) {
     s.className = 'off';
     s.innerHTML = `<span class="dot"></span><span>${esc(gpsErr === 1 ? t.noPerm : t.noGps)}</span><button id="stAct">${esc(t.activate)}</button>`;
@@ -467,5 +627,6 @@ $('start').addEventListener('click', begin);
 if (state.started) { close('welcome'); startWatch(); keepAwake(); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+resetRepeats(); weeklyCheck(); drawBadge();
 refresh();
 }
