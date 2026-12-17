@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId "com.pinby.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+        versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
         versionName "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,13 +22,13 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        // Stable key for updates: GitHub decodes it from the PINBY_KEYSTORE_B64 secret.
-        // Without it, the build falls back to a throwaway debug key (installs fine, but updates need a reinstall).
-        pinby {
-            def ks = file('pinby.jks')
-            if (ks.exists()) {
-                storeFile ks
+    // Stable key for updates: GitHub decodes it from the PINBY_KEYSTORE_B64 secret.
+    // Without it, the build uses the debug key (installs fine, but updates need a reinstall).
+    def pinbyKs = file('pinby.jks')
+    if (pinbyKs.exists()) {
+        signingConfigs {
+            pinby {
+                storeFile pinbyKs
                 storePassword System.getenv('PINBY_KEYSTORE_PASSWORD')
                 keyAlias 'pinby'
                 keyPassword System.getenv('PINBY_KEYSTORE_PASSWORD')
@@ -37,7 +37,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig file('pinby.jks').exists() ? signingConfigs.pinby : signingConfigs.debug
+            signingConfig pinbyKs.exists() ? signingConfigs.pinby : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
