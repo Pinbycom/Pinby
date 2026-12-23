@@ -159,6 +159,8 @@ const Places = (() => {
   }
   function top(list, limit) {
     const out = [];
+    // Online services also send loose guesses: leave them out once something really matches
+    if (list.some(p => p.s >= .9)) list = list.filter(p => p.s !== 0);
     for (const p of list.sort((a, b) => b.r - a.r)) {
       const i = out.findIndex(o => same(o, p));
       if (i < 0) { if (out.length < limit) out.push(p); }
@@ -198,7 +200,8 @@ const Places = (() => {
     const x = parse(q, (await loadIndex().catch(() => ({}))).towns), memo = new Map();
     return items.map(i => {
       const p = row(i.name, i.addr, i.town, '', i.lat, i.lng);
-      return { ...p, r: rank(Math.max(.6, score(p, x, memo)), km(from.lat, from.lng, i.lat, i.lng)) };
+      const s = score(p, x, memo);
+      return { ...p, s, r: rank(Math.max(.6, s), km(from.lat, from.lng, i.lat, i.lng)) };
     });
   }
   async function nearby(from, limit = 6) {

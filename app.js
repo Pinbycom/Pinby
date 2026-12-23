@@ -445,13 +445,13 @@ const uniq = a => a.filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join
 async function searchOnline(q, b) {
   let list;
   try {
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) throw 0;
     list = (await r.json()).features.map(f => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
   } catch {
-    // Backup search service: places within about 15 km
+    // Backup search service: prefers places within about 15 km
     const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&bounded=1&q=${encodeURIComponent(q)}`);
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) throw 0;
     list = (await r.json()).map(x => ({ name: x.name, street: x.address?.road, housenumber: x.address?.house_number, district: x.address?.suburb,
       city: x.address?.city || x.address?.town, state: x.address?.state, lat: +x.lat, lng: +x.lon }));
