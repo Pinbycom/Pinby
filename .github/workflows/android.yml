@@ -1,0 +1,61 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install and copy web app
+        run: |
+          npm ci
+          npm run web
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        env:
+          PINBY_KEYSTORE_B64: ${{ secrets.PINBY_KEYSTORE_B64 }}
+          PINBY_KEYSTORE_PASSWORD: ${{ secrets.PINBY_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$PINBY_KEYSTORE_B64" ]; then echo "$PINBY_KEYSTORE_B64" | base64 -d > app/pinby.jks; fi
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../pinby.apk
+
+      - name: Keep the APK of a branch build for testing
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinby-apk
+          path: pinby.apk
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.1.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" pinby.apk --title "Pinby ${TAG}" --notes "App Android de Pinby (prototipo). Descargá pinby.apk e instalalo." --latest

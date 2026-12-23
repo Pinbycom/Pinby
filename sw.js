@@ -1,6 +1,6 @@
 // Pinby service worker: offline cache + notification clicks
-const CACHE = 'pinby-v17';
-const FILES = ['./', 'index.html', 'app.js', 'style.css', 'manifest.json', 'config.js', 'vendor/supabase.js',
+const CACHE = 'pinby-v21';
+const FILES = ['./', 'index.html', 'places.js', 'app.js', 'style.css', 'manifest.json', 'config.js', 'vendor/supabase.js',
   'vendor/maplibre-gl-csp.js', 'vendor/maplibre-gl-csp-worker.js', 'vendor/maplibre-gl.css', 'vendor/fonts/inter-latin.woff2', 'pinby-icono-192.png', 'pinby-icono-512.png'];
 
 self.addEventListener('install', e => {

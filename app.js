@@ -1,14 +1,21 @@
 {
+// ---------- Running as the installed Android app? ----------
+const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+const plug = n => NATIVE ? (CAP.Plugins[n] || CAP.registerPlugin(n)) : null;
+const BG = plug('BackgroundGeolocation'), LN = plug('LocalNotifications'), SR = plug('SpeechRecognition');
+const APK_URL = 'https://github.com/Pinbycom/Pinby/releases/latest/download/pinby.apk';
+const isAndroid = /Android/i.test(navigator.userAgent);
 // ---------- Texts (Spanish / English) ----------
 const T = {
   es: {
-    search: 'Buscar dirección', hint: 'Tocá el mapa donde querés el recordatorio', myPins: 'Mis lugares',
+    search: 'Buscar lugar o dirección', hint: 'Tocá el mapa donde querés el recordatorio', myPins: 'Mis lugares',
     wTitle: 'Te aviso al llegar', wText: 'Poné un pin en el mapa, anotá qué tenés que hacer ahí, y cuando llegues Pinby te muestra la lista.',
-    wNote: 'Para avisarte necesito tu ubicación y permiso para notificaciones. Dejá Pinby abierto mientras andás.', wBtn: 'Empezar',
+    wNote: NATIVE ? 'Para avisarte necesito tu ubicación y permiso para notificaciones. Te aviso aunque tengas el celular bloqueado.' : 'Para avisarte necesito tu ubicación y permiso para notificaciones. En el navegador, dejá Pinby abierto mientras andás.',
+    getApp: 'Bajar la app para Android', bgTitle: 'Pinby está activo', bgMsg: 'Te aviso cuando llegues a tus lugares.', chArrivals: 'Llegadas', wBtn: 'Empezar',
     newPin: 'Nuevo lugar', editPin: 'Editar lugar', placeName: 'Nombre del lugar', placeEx: 'Ej: Almacén de Rosa',
     tasks: 'Qué tenés que hacer', taskEx: 'Ej: Cobrar factura', radius: 'Avisarme a esta distancia',
     repeat: 'Repetir cada vez que vuelva (clientes)', delete: 'Borrar', cancel: 'Cancelar', save: 'Guardar',
-    youArrived: 'Llegaste a', later: 'Después', ready: 'Listo',
+    youArrived: 'Llegaste a', testNote: 'Esto es una prueba: lo que tildes no se guarda.', later: 'Después', ready: 'Listo',
     testTitle: '¿Te llegó el aviso de prueba?', testText: 'Te acabo de mandar una notificación. Fijate arriba en la barra del celular.',
     no: 'No me llegó', yes: 'Sí, me llegó', ok: 'Entendido',
     testHelp: 'No pasa nada: igual te voy a avisar con sonido, vibración y esta pantalla mientras Pinby esté abierto. Para activar las notificaciones: tocá el candado al lado de la dirección, entrá a Permisos y activá Notificaciones.',
@@ -22,10 +29,21 @@ const T = {
     locDenied: 'El navegador tiene bloqueada la ubicación para Pinby. Tocá el candado (o los ajustes) al lado de la dirección arriba, entrá a Permisos, poné Ubicación en Permitir y volvé a tocar Probar de nuevo.',
     locOff: 'No pude encontrarte. Fijate que la ubicación (GPS) del celular esté prendida y probá de nuevo. En computadora puede no funcionar: probalo en el celular.', gpsWait: 'Buscando tu ubicación…',
     activate: 'Activar', needTask: 'Agregá al menos una cosa para hacer', saved: 'Guardado',
-    notFound: 'No encontré esa dirección', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
+    notFound: 'No encontré ese lugar. Probá con otro nombre, o tocá el mapa donde queda', nearYou: 'Cerca tuyo', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
     arrivedNotif: name => 'Llegaste a ' + name, deleted: 'Lugar borrado', allDoneToast: '¡Todo hecho en este lugar!',
     deleteAsk: '¿Borrar este lugar?',
-    history: 'Historial', kind: 'Tipo de lugar', repeatLbl: '¿Se repiten las tareas?', repNone: 'No', repVisit: 'Cada visita', repDays: 'Ciertos días',
+    history: 'Historial', kind: 'Tipo de lugar', repeatLbl: '¿Se repiten las tareas?', repNone: 'No', repVisit: 'Cada visita', repDays: 'Días fijos',
+    visitAt: '¿A qué hora pasás?', alarm: 'Alarma',
+    leads: m => m < 0 ? 'Sin alarma' : m === 0 ? 'A esa hora' : (m < 60 ? m + ' min' : m === 60 ? '1 hora' : m / 60 + ' horas') + ' antes',
+    atTime: h => ' a las ' + h, savedDay: h => 'Guardado. Te lo recuerdo a las ' + h + ' cada día que toque',
+    helloTitle: (name, n) => (name ? `¡Hola, ${name}! ` : '') + (n === 1 ? 'Hoy te espera 1 lugar' : `Hoy te esperan ${n} lugares`),
+    helloBody: list => list + '. ¿Listo para revisar tu ruta?',
+    alarmTitle: (name, m) => m ? `En ${m < 60 ? m + ' min' : m === 60 ? '1 hora' : m / 60 + ' horas'}: ${name}` : `Es la hora: ${name}`,
+    alarmBody: (h, tasks) => `Tenés que pasar a las ${h}. ${tasks}`,
+    morning: 'Resumen de la mañana', morningSub: 'Los lugares que te tocan ese día', morningAt: 'Hora del resumen',
+    yourName: '¿Cómo te llamás?', yourNameEx: 'Tu nombre (opcional)', chMorning: 'Resumen de la mañana',
+    webOnly: 'En el navegador, el resumen y las alarmas llegan solo con Pinby abierto.',
+    exactAsk: 'Permití "Alarmas y recordatorios" para que suene justo a la hora',
     notes: 'Notas', notesHint: '(no salen en el aviso)', notesEx: 'Ej: Rosa 11 5555-1234. Abre 9 a 13. Pagar en efectivo.',
     days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
     types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
@@ -33,15 +51,13 @@ const T = {
 
     tourSkip: 'Omitir', tourNext: 'Siguiente', tourDone: '¡Empezar!', tourAgain: 'Ver cómo se usa',
     tour: [
-      ['Buscá un lugar', 'Escribí una dirección o un negocio, por ejemplo "YPF", y elegí el más cercano.'],
-      ['O tocá el mapa', 'Tocá justo donde querés el recordatorio. Ahí aparece tu pin.'],
-      ['Anotá qué tenés que hacer', 'Ponele nombre al lugar y sumá las tareas, una por una. Mirá cómo se carga.'],
-      ['Elegí tipo y repetición', 'Cliente, comercio, casa... y si las tareas se repiten en cada visita o ciertos días. Abajo tenés Notas para teléfono u horario.'],
+      ['Elegí el lugar', 'Buscá una dirección o negocio (ej. "YPF") o tocá el mapa donde quieras el recordatorio.'],
+      ['Anotá qué hacer', 'Nombre del lugar, las tareas, el tipo y si se repiten. Mirá qué fácil.'],
       ['Al llegar, te aviso', 'Cuando entrás a la zona del pin, te salta esta lista para ir tildando.'],
-      ['Tus lugares', 'Acá ves todos tus lugares. Con "Ir" te lleva Google Maps o Waze por el camino más rápido.'],
-      ['Tu historial', 'Lo que cumpliste, día por día, y tu racha.'],
-      ['Tus avisos', 'En la campanita te llega el resumen de cada semana y tus logros.'],
-      ['Dejá Pinby abierto', 'Para que te avise, Pinby tiene que estar abierto mientras andás. Acá ves cuántos lugares están activos.']
+      ['Tus lugares', 'Acá están todos. Con "Ir" te lleva Google Maps o Waze por el camino más rápido.'],
+      ['Historial y avisos', 'En Historial ves lo que cumpliste y tu racha. En la campanita, tu resumen semanal y tus logros.'],
+      NATIVE ? ['Te aviso siempre', 'Pinby te avisa aunque tengas el celular bloqueado. Arriba ves cuántos lugares están activos.']
+        : ['Bajate la app', 'En el navegador, Pinby tiene que estar abierto para avisarte. Con la app para Android te avisa con el celular bloqueado.']
     ],
     demoName: 'Almacén de Rosa', demoTasks: ['Cobrar factura', 'Bajar mercadería', 'Entregar cuenta corriente'],
 
@@ -62,15 +78,35 @@ const T = {
     arrivedMsg: n => n === 1 ? '1 tarea pendiente' : n + ' tareas pendientes',
     histEmpty: 'Cuando tildes tareas, las vas a ver acá con la fecha.', today: 'Hoy', yesterday: 'Ayer',
     dateFmt: d => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
+    hiTitle: 'Bienvenido a Pinby', hiText: 'Registrate con tu mail para empezar.', hiGo: 'Continuar', hiSkip: 'Seguir sin registrarme',
+    hiLocal: 'Por ahora tu mail queda guardado solo en este celular. Cuando activemos las cuentas, te vamos a pedir que lo confirmes con un código.',
+    planTitle: 'Elegí tu plan', planSub: 'Lo podés cambiar cuando quieras.',
+    planFull: { free: 'Llegaste a los 10 lugares del plan Free', pro: 'Llegaste a los 20 lugares activos del plan Pro' },
+    planFullSub: { free: 'Para agregar otro, cambiá de plan o borrá un lugar que ya no uses.', pro: 'Para agregar otro, pasá a Empresas o terminá lo pendiente en un lugar.' },
+    planVoice: 'El micrófono viene con Pro y Empresas', planVoiceSub: 'Decís adónde vas y qué tenés que hacer, y Pinby arma el recordatorio.',
+    planUse: { free: n => `${n} de 10 lugares`, pro: n => `${n} de 20 lugares activos`, team: n => n === 1 ? '1 lugar activo' : `${n} lugares activos` },
+    planMine: 'Tu plan', planChange: 'Cambiar de plan',
+    planGo: n => 'Seguir con ' + n, planSaved: n => 'Listo, tenés el plan ' + n, planTrial: 'Gratis durante la prueba', planSoon: 'Pronto',
+    planTrialNote: 'Todavía no cobramos nada ni te pedimos tarjeta. Antes de empezar a cobrar te vamos a avisar.',
+    vTitle: 'Te escucho…', vHelp: 'Decí el lugar y qué tenés que hacer. Por ejemplo:', vEx: '“Cuando llegue a lo de Rosa, cobrar la factura y bajar la mercadería”',
+    vTasksHelp: 'Decí qué tenés que hacer. Por ejemplo:', vTasksEx: '“Cobrar la factura y bajar la mercadería”', vStop: 'Ya está', vMic: 'Crear hablando', vMicTasks: 'Decir las tareas',
+    vNone: 'No te escuché bien. Probá de nuevo.', vDenied: 'Pinby no tiene permiso para usar el micrófono. Activalo en los ajustes.', vNoMic: 'Este navegador no puede escucharte. Probá con Chrome o con la app para Android.', vNet: 'Para escucharte necesito conexión a internet.',
+    vPick: n => n ? `Elegí dónde queda ${n}, o tocá el mapa` : 'Buscá el lugar o tocá el mapa', vAdded: n => `Lo sumé a ${n}. Revisá y guardá.`,
+    plans: {
+      free: ['Free', 'USD 0', '', ['Hasta 10 lugares', 'Aviso al llegar con tu lista de tareas', 'Historial y resumen semanal']],
+      pro: ['Pro', 'USD 2,99', 'por mes', ['Hasta 20 lugares activos', 'Micrófono: creá recordatorios hablando', 'Todo lo del plan Free', '*Compartir lugares con otras personas']],
+      team: ['Empresas', 'USD 9', 'por vendedor, por mes', ['Más de 20 lugares activos, sin tope', 'Micrófono: creá recordatorios hablando', 'Todo lo del plan Pro', '*Asignar clientes y tareas a tu equipo', '*Ver qué cumplió cada vendedor']]
+    },
   },
   en: {
-    search: 'Search address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
+    search: 'Search place or address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
     wTitle: "I'll remind you when you arrive", wText: "Drop a pin on the map, write what you need to do there, and when you arrive Pinby shows you the list.",
-    wNote: 'To remind you I need your location and notification permission. Keep Pinby open while you move around.', wBtn: 'Start',
+    wNote: NATIVE ? 'To remind you I need your location and notification permission. I remind you even with your phone locked.' : 'To remind you I need your location and notification permission. In the browser, keep Pinby open while you move around.',
+    getApp: 'Get the Android app', bgTitle: 'Pinby is on', bgMsg: "I'll remind you when you reach your places.", chArrivals: 'Arrivals', wBtn: 'Start',
     newPin: 'New place', editPin: 'Edit place', placeName: 'Place name', placeEx: "E.g. Rosa's store",
     tasks: 'What you need to do', taskEx: 'E.g. Collect payment', radius: 'Remind me at this distance',
     repeat: 'Repeat every time I come back (clients)', delete: 'Delete', cancel: 'Cancel', save: 'Save',
-    youArrived: 'You arrived at', later: 'Later', ready: 'Done',
+    youArrived: 'You arrived at', testNote: "This is a test: what you check off isn't saved.", later: 'Later', ready: 'Done',
     testTitle: 'Did you get the test notification?', testText: 'I just sent you a notification. Check the top bar of your phone.',
     no: "I didn't", yes: 'Yes, I got it', ok: 'Got it',
     testHelp: "No problem: I'll still remind you with sound, vibration and this screen while Pinby is open. To turn notifications on: tap the lock next to the address, open Permissions and turn on Notifications.",
@@ -84,10 +120,21 @@ const T = {
     locDenied: 'Your browser is blocking location for Pinby. Tap the lock (or settings) icon next to the address bar, open Permissions, set Location to Allow and tap Try again.',
     locOff: "I couldn't find you. Check that your phone's location (GPS) is on and try again. On a computer it may not work: try it on your phone.", gpsWait: 'Finding your location…',
     activate: 'Turn on', needTask: 'Add at least one thing to do', saved: 'Saved',
-    notFound: "Couldn't find that address", testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
+    notFound: "Couldn't find that place. Try another name, or tap the map where it is", nearYou: 'Near you', testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
     arrivedNotif: name => 'You arrived at ' + name, deleted: 'Place deleted', allDoneToast: 'All done here!',
     deleteAsk: 'Delete this place?',
-    history: 'History', kind: 'Place type', repeatLbl: 'Do the tasks repeat?', repNone: 'No', repVisit: 'Every visit', repDays: 'Some days',
+    history: 'History', kind: 'Place type', repeatLbl: 'Do the tasks repeat?', repNone: 'No', repVisit: 'Every visit', repDays: 'Set days',
+    visitAt: 'What time do you go?', alarm: 'Alarm',
+    leads: m => m < 0 ? 'No alarm' : m === 0 ? 'At that time' : (m < 60 ? m + ' min' : m === 60 ? '1 hour' : m / 60 + ' hours') + ' before',
+    atTime: h => ' at ' + h, savedDay: h => "Saved. I'll remind you at " + h + ' on each of those days',
+    helloTitle: (name, n) => (name ? `Hi ${name}! ` : '') + (n === 1 ? '1 place is waiting for you today' : `${n} places are waiting for you today`),
+    helloBody: list => list + '. Ready to check your route?',
+    alarmTitle: (name, m) => m ? `In ${m < 60 ? m + ' min' : m === 60 ? '1 hour' : m / 60 + ' hours'}: ${name}` : `It's time: ${name}`,
+    alarmBody: (h, tasks) => `You need to be there at ${h}. ${tasks}`,
+    morning: 'Morning summary', morningSub: 'The places you have that day', morningAt: 'Summary time',
+    yourName: "What's your name?", yourNameEx: 'Your name (optional)', chMorning: 'Morning summary',
+    webOnly: 'In the browser, the summary and alarms only arrive while Pinby is open.',
+    exactAsk: 'Allow "Alarms & reminders" so it rings right on time',
     notes: 'Notes', notesHint: "(not shown in the reminder)", notesEx: 'E.g. Rosa 555-1234. Open 9 to 1. Pays cash.',
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
     types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
@@ -95,15 +142,13 @@ const T = {
 
     tourSkip: 'Skip', tourNext: 'Next', tourDone: "Let's go!", tourAgain: 'How to use it',
     tour: [
-      ['Search for a place', 'Type an address or a business, for example "Shell", and pick the closest one.'],
-      ['Or tap the map', 'Tap right where you want the reminder. Your pin appears there.'],
-      ['Write what you need to do', 'Name the place and add the tasks, one by one. Watch how it works.'],
-      ['Pick type and repeat', 'Client, store, home... and whether tasks repeat every visit or on some days. Below there are Notes for phone or hours.'],
+      ['Pick the place', 'Search an address or business (e.g. "Shell") or tap the map where you want the reminder.'],
+      ['Write what to do', 'Place name, tasks, type and whether they repeat. See how easy.'],
       ["When you arrive, I'll remind you", 'When you enter the pin area, this list pops up so you can check things off.'],
-      ['Your places', 'All your places are here. "Go" opens Google Maps or Waze with the fastest route.'],
-      ['Your history', 'What you got done, day by day, and your streak.'],
-      ['Your notifications', 'The bell gets your weekly summary and your achievements.'],
-      ['Keep Pinby open', 'To remind you, Pinby must be open while you move around. Here you see how many places are active.']
+      ['Your places', 'All of them are here. "Go" opens Google Maps or Waze with the fastest route.'],
+      ['History and notifications', 'History shows what you got done and your streak. The bell has your weekly summary and achievements.'],
+      NATIVE ? ['Always on', 'Pinby reminds you even with your phone locked. At the top you see how many places are active.']
+        : ['Get the app', 'In the browser, Pinby must be open to remind you. The Android app reminds you even with your phone locked.']
     ],
     demoName: "Rosa's store", demoTasks: ['Collect payment', 'Unload goods', 'Hand over statement'],
 
@@ -124,6 +169,25 @@ const T = {
     arrivedMsg: n => n === 1 ? '1 task pending' : n + ' tasks pending',
     histEmpty: "When you check off tasks, you'll see them here with the date.", today: 'Today', yesterday: 'Yesterday',
     dateFmt: d => d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }),
+    hiTitle: 'Welcome to Pinby', hiText: 'Sign up with your email to get started.', hiGo: 'Continue', hiSkip: 'Continue without signing up',
+    hiLocal: "For now your email is saved only on this phone. When accounts are turned on, we'll ask you to confirm it with a code.",
+    planTitle: 'Choose your plan', planSub: 'You can change it whenever you want.',
+    planFull: { free: 'You reached the 10 places of the Free plan', pro: 'You reached the 20 active places of the Pro plan' },
+    planFullSub: { free: 'To add another one, change your plan or delete a place you no longer use.', pro: 'To add another one, move to Business or finish what is pending at a place.' },
+    planVoice: 'The microphone comes with Pro and Business', planVoiceSub: 'Say where you are going and what you need to do, and Pinby sets up the reminder.',
+    planUse: { free: n => `${n} of 10 places`, pro: n => `${n} of 20 active places`, team: n => n === 1 ? '1 active place' : `${n} active places` },
+    planMine: 'Your plan', planChange: 'Change plan',
+    planGo: n => 'Continue with ' + n, planSaved: n => "Done, you're on the " + n + ' plan', planTrial: 'Free during the trial', planSoon: 'Soon',
+    planTrialNote: "We don't charge anything or ask for a card yet. We'll tell you before we start charging.",
+    vTitle: "I'm listening…", vHelp: 'Say what you need to do and where. For example:', vEx: '“Remind me to collect payment and unload goods when I get to Rosa’s store”',
+    vTasksHelp: 'Say what you need to do. For example:', vTasksEx: '“Collect payment and unload goods”', vStop: 'Done', vMic: 'Create by talking', vMicTasks: 'Say the tasks',
+    vNone: "I didn't catch that. Try again.", vDenied: "Pinby doesn't have permission to use the microphone. Turn it on in settings.", vNoMic: "This browser can't listen to you. Try Chrome or the Android app.", vNet: 'I need an internet connection to listen to you.',
+    vPick: n => n ? `Choose where ${n} is, or tap the map` : 'Search the place or tap the map', vAdded: n => `Added to ${n}. Check it and save.`,
+    plans: {
+      free: ['Free', 'USD 0', '', ['Up to 10 places', 'Reminder with your task list when you arrive', 'History and weekly summary']],
+      pro: ['Pro', 'USD 2.99', 'per month', ['Up to 20 active places', 'Microphone: create reminders by talking', 'Everything in Free', '*Share places with other people']],
+      team: ['Business', 'USD 9', 'per seller, per month', ['More than 20 active places, no cap', 'Microphone: create reminders by talking', 'Everything in Pro', '*Assign clients and tasks to your team', '*See what each seller got done']]
+    },
   }
 };
 const lang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
@@ -141,6 +205,9 @@ try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {};
 // Keep only well-formed data, so damaged or tampered storage (or cloud copy) can't break the app
 const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
 const oneOf = (v, list, dflt) => list.includes(v) ? v : dflt;
+const okTime = h => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+const LEADS = [-1, 0, 10, 15, 30, 45, 60, 120, 180];
+const leadOf = p => LEADS.includes(p.lead) ? p.lead : 30;
 function cleanData(s) {
   s.pins = (Array.isArray(s.pins) ? s.pins : []).filter(p => p && typeof p === 'object'
     && typeof p.id === 'string' && /^[a-z0-9]{1,20}$/.test(p.id) && num(p.lat, -90, 90) && num(p.lng, -180, 180)
@@ -149,7 +216,8 @@ function cleanData(s) {
     rep: oneOf(p.rep, ['none', 'visit', 'days'], p.repeat ? 'visit' : 'none'),
     days: (Array.isArray(p.days) ? p.days : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6),
     type: oneOf(p.type, ['client', 'shop', 'home', 'work', 'health', 'other'], 'other'),
-    notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '' }));
+    notes: typeof p.notes === 'string' ? p.notes.slice(0, 400) : '',
+    time: okTime(p.time) ? p.time : '', lead: leadOf(p) }));
   s.hist = Array.isArray(s.hist) ? s.hist.filter(x => x && typeof x === 'object') : [];
   s.inbox = Array.isArray(s.inbox) ? s.inbox.filter(x => x && typeof x === 'object') : [];
   s.deleted = s.deleted && typeof s.deleted === 'object' && !Array.isArray(s.deleted) ? s.deleted : {};
@@ -163,14 +231,18 @@ const pending = p => p.tasks.filter(x => !x.done).length;
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const weekStart = (d = new Date()) => { const x = startOfDay(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+// ---- Hours ("09:30") ----
+const at = (day, h) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), +h.slice(0, 2), +h.slice(3));
+const showTime = h => at(new Date(), h).toLocaleTimeString(navigator.language || lang, { hour: 'numeric', minute: '2-digit', ...(/^es-AR/i.test(navigator.language) ? { hourCycle: 'h23' } : {}) });
+const fixedTime = p => p.rep === 'days' && okTime(p.time) ? p.time : '';
 // ---- Place types ----
 const TYPES = {
-  client: { c: '#1B2B6B', i: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
-  shop: { c: '#FF6B5B', i: '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
-  home: { c: '#1E9E78', i: '<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/>' },
-  work: { c: '#6D4AFF', i: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>' },
-  health: { c: '#0E8FD6', i: '<path d="M12 5v14M5 12h14"/>' },
-  other: { c: '#E8930C', i: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>' }
+  client: { c: '#12245C', i: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
+  shop: { c: '#C2256B', i: '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
+  home: { c: '#0B7F4F', i: '<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/>' },
+  work: { c: '#6B2FC9', i: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>' },
+  health: { c: '#0A7A9E', i: '<path d="M12 5v14M5 12h14"/>' },
+  other: { c: '#B45309', i: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>' }
 };
 const typeOf = p => TYPES[p.type] || TYPES.other;
 const icon = (k, size = 20, color = 'currentColor') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${(TYPES[k] || TYPES.other).i}</svg>`;
@@ -229,6 +301,7 @@ function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
+const hideToast = () => $('toast').classList.remove('show');
 const open = id => $(id).classList.add('open');
 const close = id => $(id).classList.remove('open');
 
@@ -238,7 +311,7 @@ try {
   maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js');
   map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
-    center: state.lastPos ? [state.lastPos.lng, state.lastPos.lat] : [-58.3816, -34.6037], zoom: state.lastPos ? 15 : 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+    center: state.lastPos ? [state.lastPos.lng, state.lastPos.lat] : [-58.3816, -34.6037], zoom: state.lastPos ? 15 : 12, attributionControl: { compact: true, customAttribution: 'Overture Maps' }, dragRotate: false, pitchWithRotate: false
   });
   map.touchZoomRotate.disableRotation();
 } catch (err) {
@@ -292,14 +365,14 @@ function drawPins() {
 // ---------- List ----------
 function drawList() {
   const ul = $('list');
-  const again = `<li class="again"><button id="tourAgain" type="button">${esc(t.tourAgain)}</button></li>`;
+  const again = `<li class="again"><button id="tourAgain" type="button">${esc(t.tourAgain)}</button></li>` + (!NATIVE && isAndroid ? `<li class="again"><a class="getapp" href="${APK_URL}">${esc(t.getApp)}</a></li>` : '');
   if (!state.pins.length) { ul.innerHTML = `<li class="empty">${esc(t.empty)}</li>` + again; return; }
   const rows = state.pins.map(p => {
     const n = activeToday(p) ? pending(p) : 0;
     const d = me ? dist(me.lat, me.lng, p.lat, p.lng) : null;
     return { p, n, d };
-  }).sort((a, b) => (b.n > 0) - (a.n > 0) || (a.d ?? 0) - (b.d ?? 0));
-  const repTxt = p => p.rep === 'visit' ? t.everyVisit : p.rep === 'days' ? t.every(p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => t.daysLong[i]).join(', ')) : '';
+  }).sort((a, b) => (b.n > 0) - (a.n > 0) || (b.p.rep === 'days') - (a.p.rep === 'days') || (fixedTime(a.p) || '99').localeCompare(fixedTime(b.p) || '99') || (a.d ?? 0) - (b.d ?? 0));
+  const repTxt = p => p.rep === 'visit' ? t.everyVisit : p.rep === 'days' ? (fixedTime(p) && activeToday(p) ? t.today + ' ' + showTime(p.time) : t.every(p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => t.daysLong[i]).join(', ')) + (fixedTime(p) ? t.atTime(showTime(p.time)) : '')) : '';
   ul.innerHTML = rows.map(({ p, n, d }) => `
     <li data-edit="${esc(p.id)}">
       <div class="pinic" style="background:${n ? typeOf(p).c : '#c9cfe2'}">${icon(p.type, 20, '#fff')}${n ? `<i>${n}</i>` : ''}</div>
@@ -315,7 +388,7 @@ $('list').addEventListener('click', e => {
   else if (b.dataset.edit) openEditor(p);
   else { flyTo(p.lat, p.lng); arrive(p, true); }
 });
-function refresh() { drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
+function refresh() { window.pinbySchedule?.(); drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
 
 // ---------- Tabs: places / history ----------
 function showTab(h) {
@@ -386,7 +459,10 @@ $('edDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" da
 $('edType').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { draftType = b.dataset.k; drawDraft(); } });
 $('edRep').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { draftRep = v; if (v === 'days' && !draftDays.length) draftDays = [new Date().getDay()]; drawDraft(); } });
 $('edDays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; draftDays = draftDays.includes(d) ? draftDays.filter(x => x !== d) : [...draftDays, d]; drawDraft(); });
+$('edLead').innerHTML = LEADS.map(m => `<option value="${m}">${esc(t.leads(m))}</option>`).join('');
+$('edTime').addEventListener('input', () => { $('edLead').disabled = !$('edTime').value; });
 function drawDraft() {
+  $('edWhen').hidden = draftRep !== 'days'; $('edLead').disabled = !$('edTime').value;
   $('edTasks').innerHTML = draftTasks.map((x, i) => `<li><span>${esc(x.t)}</span><button type="button" data-rm="${i}" aria-label="Quitar">×</button></li>`).join('');
   document.querySelectorAll('#edRadius button').forEach(b => b.classList.toggle('on', +b.dataset.r === draftR));
   document.querySelectorAll('#edType button').forEach(b => b.classList.toggle('on', b.dataset.k === draftType));
@@ -394,7 +470,7 @@ function drawDraft() {
   $('edDays').hidden = draftRep !== 'days';
   document.querySelectorAll('#edDays button').forEach(b => b.classList.toggle('on', draftDays.includes(+b.dataset.d)));
 }
-function openEditor(p, latlng) {
+function openEditor(p, latlng, focus = true) {
   editing = p || { id: null, lat: latlng.lat, lng: latlng.lng };
   $('edTitle').textContent = p ? t.editPin : t.newPin;
   $('edName').value = p ? p.name : '';
@@ -402,16 +478,18 @@ function openEditor(p, latlng) {
   draftR = p ? p.r : 200;
   draftType = p ? p.type : 'other'; draftRep = p ? p.rep : 'none'; draftDays = p ? p.days.slice() : [];
   $('edNotes').value = p ? p.notes : '';
+  $('edTime').value = p && okTime(p.time) ? p.time : ''; $('edLead').value = p ? leadOf(p) : 30;
   $('edDel').hidden = !p;
   $('edNew').value = '';
   drawDraft(); open('editor');
-  setTimeout(() => (p ? $('edNew') : $('edName')).focus(), 50);
+  if (focus) setTimeout(() => (p ? $('edNew') : $('edName')).focus(), 50);
 }
 function addTask() {
   const v = $('edNew').value.trim(); if (!v) return;
   draftTasks.push({ t: v, done: false }); $('edNew').value = ''; drawDraft(); $('edNew').focus();
 }
 $('edAdd').addEventListener('click', addTask);
+$('edAdd').addEventListener('mousedown', e => e.preventDefault()); // keep the focus in the text box, so the keyboard doesn't hide and come back
 $('edNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTask(); } });
 $('edTasks').addEventListener('click', e => { const i = e.target.dataset.rm; if (i != null) { draftTasks.splice(+i, 1); drawDraft(); } });
 $('edRadius').addEventListener('click', e => { const r = e.target.dataset.r; if (r) { draftR = +r; drawDraft(); } });
@@ -427,20 +505,28 @@ $('edForm').addEventListener('submit', e => {
   addTask();
   if (!draftTasks.length) { toast(t.needTask); $('edNew').focus(); return; }
   const isNew = !editing.id;
+  // Pro: a finished place that gets new tasks becomes active again
+  if (!isNew && planOf() === 'pro' && placesFull() && !inUse(state.pins.find(x => x.id === editing.id)) && (draftRep !== 'none' || draftTasks.some(x => !x.done))) return openPlans('full');
   const p = isNew ? { id: uid(), lat: editing.lat, lng: editing.lng, created: Date.now() } : state.pins.find(x => x.id === editing.id);
   if (draftRep === 'days' && !draftDays.length) draftRep = 'none';
   Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, type: draftType, rep: draftRep, days: draftDays,
     notes: $('edNotes').value.trim().slice(0, 400), inside: false });
+  p.time = p.rep === 'days' && okTime($('edTime').value) ? $('edTime').value : ''; p.lead = +$('edLead').value;
   if (p.rep === 'days') p.resetDay = dayKey();
   p.upd = Date.now();
   if (isNew) state.pins.push(p);
-  save(); close('editor'); refresh(); toast(t.saved);
+  save(); close('editor'); refresh(); toast(p.rep === 'days' && morning().on ? t.savedDay(showTime(morning().at)) : t.saved);
   if (me) check(me);
-  if (isNew && !state.testOk) runTest();
+  (async () => {
+    if (fixedTime(p) && p.lead >= 0) await askExactAlarms();
+    if (isNew && !state.testOk) runTest();
+  })();
 });
-map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) openEditor(null, { lat: e.lngLat.lat, lng: e.lngLat.lng }); });
+map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) addPlace({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
 
-// ---------- Search with suggestions near you (Photon / OpenStreetMap) ----------
+// ---------- Search with suggestions near you ----------
+// Shops and businesses come from our own data (places.js); addresses and the rest of the world, from Photon / OpenStreetMap
+if (NATIVE) Places.setBase('https://pinbycom.github.io/Pinby/');
 let sugTimer, sugSeq = 0, sugItems = [];
 const sugEl = $('sug');
 function hideSug() { sugEl.hidden = true; }
@@ -449,50 +535,67 @@ function biasPoint() {
   const c = me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
   return { lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100 };
 }
-async function suggest(q) {
-  const seq = ++sugSeq, b = biasPoint();
+const uniq = a => a.filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join(', ');
+async function searchOnline(q, b) {
+  let list;
   try {
-    let js;
-    try {
-      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
-      if (!r.ok) throw 0;
-      js = await r.json();
-    } catch {
-      // Backup search service: places within about 15 km
-      const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&bounded=1&q=${encodeURIComponent(q)}`);
-      const arr = await r.json();
-      js = { features: arr.map(x => ({ geometry: { coordinates: [+x.lon, +x.lat] }, properties: { name: x.name, street: x.address?.road,
-        housenumber: x.address?.house_number, district: x.address?.suburb, city: x.address?.city || x.address?.town, state: x.address?.state } })) };
-    }
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw 0;
+    list = (await r.json()).features.map(f => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+  } catch {
+    // Backup search service: prefers places within about 15 km
+    const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw 0;
+    list = (await r.json()).map(x => ({ name: x.name, street: x.address?.road, housenumber: x.address?.house_number, district: x.address?.suburb,
+      city: x.address?.city || x.address?.town, state: x.address?.state, lat: +x.lat, lng: +x.lon }));
+  }
+  return list.map(x => {
+    const street = [x.street, x.housenumber].filter(Boolean).join(' ');
+    return { name: x.name || street || x.city || q, addr: x.name ? street : '', town: uniq([x.district || x.locality, x.city, x.state]), lat: x.lat, lng: x.lng };
+  });
+}
+function drawSug(list, title) {
+  const ref = me || biasPoint();
+  sugItems = list.map(p => ({ name: p.name, sub: uniq([p.addr, p.town]), lat: p.lat, lng: p.lng, d: dist(ref.lat, ref.lng, p.lat, p.lng) }));
+  sugEl.innerHTML = (title ? `<li class="none">${esc(title)}</li>` : '') + sugItems.map((x, i) => `<li><button type="button" data-s="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small><em>${esc(t.away(x.d).replace(/^a /, ''))}</em></button></li>`).join('');
+  sugEl.hidden = false;
+}
+async function suggest(q) {
+  const seq = ++sugSeq, b = biasPoint(), from = me || b;
+  let found = [], ok = 0, left = 2;
+  // Two searches at once: show the first that finds something, then add the other
+  const add = async job => {
+    try { const r = await job; ok++; found = Places.top(found.concat(r), 8); } catch {}
+    left--;
     if (seq !== sugSeq) return;
-    const ref = me || b;
-    sugItems = (js.features || []).map(f => {
-      const pr = f.properties || {}, [lng, lat] = f.geometry.coordinates;
-      const street = [pr.street, pr.housenumber].filter(Boolean).join(' ');
-      const name = pr.name || street || pr.city || q;
-      const sub = [pr.name ? street : '', pr.district || pr.locality, pr.city, pr.state].filter(Boolean)
-        .filter((v, i, a) => a.indexOf(v) === i).join(', ');
-      return { name, sub, lat, lng, d: dist(ref.lat, ref.lng, lat, lng) };
-    }).sort((x, y) => x.d - y.d).slice(0, 6);
-    if (!sugItems.length) { sugEl.innerHTML = `<li class="none">${esc(t.notFound)}</li>`; sugEl.hidden = false; return; }
-    sugEl.innerHTML = sugItems.map((x, i) => `<li><button type="button" data-s="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small><em>${esc(t.away(x.d).replace(/^a /, ''))}</em></button></li>`).join('');
-    sugEl.hidden = false;
-  } catch { if (seq === sugSeq) { sugEl.innerHTML = `<li class="none">${esc(t.netErr)}</li>`; sugEl.hidden = false; } }
+    if (found.length) drawSug(found);
+    else if (!left) { sugItems = []; sugEl.innerHTML = `<li class="none">${esc(ok ? t.notFound : t.netErr)}</li>`; sugEl.hidden = false; }
+  };
+  await Promise.all([add(Places.local(q, from)), add(searchOnline(q, b).then(r => Places.online(q, from, r)))]);
+}
+// Empty search box: offer what is around
+async function suggestNearby() {
+  if (!me) return;
+  const seq = ++sugSeq;
+  try {
+    const list = await Places.nearby(me);
+    if (seq === sugSeq && list.length && document.activeElement === $('q') && !$('q').value.trim()) drawSug(list, t.nearYou);
+  } catch {}
 }
 $('q').addEventListener('input', () => {
   clearTimeout(sugTimer);
   const q = $('q').value.trim();
-  if (q.length < 2) { hideSug(); return; }
+  if (q.length < 2) { sugSeq++; sugItems = []; hideSug(); if (!q) suggestNearby(); return; }
   sugTimer = setTimeout(() => suggest(q), 300);
 });
-$('q').addEventListener('focus', () => { if (sugItems.length && $('q').value.trim().length > 1) sugEl.hidden = false; });
+$('q').addEventListener('focus', () => { if (!$('q').value.trim()) suggestNearby(); else if (sugItems.length) sugEl.hidden = false; });
 sugEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const x = sugItems[+b.dataset.s]; if (!x) return;
   hideSug(); $('q').blur();
   flyTo(x.lat, x.lng, 17);
-  openEditor(null, { lat: x.lat, lng: x.lng });
+  addPlace({ lat: x.lat, lng: x.lng });
   $('edName').value = x.name;
 });
 $('search').addEventListener('submit', e => {
@@ -519,7 +622,17 @@ function chime() {
     o.connect(g).connect(audio.destination); o.start(now + i * .18); o.stop(now + i * .18 + .55);
   });
 }
+let nid = 1;
 async function notify(title, body, pinId) {
+  if (NATIVE) {
+    try {
+      const perm = await LN.checkPermissions();
+      if (perm.display !== 'granted') return false;
+      await LN.schedule({ notifications: [{ id: (Date.now() % 2000000000) + (nid++), title, body, largeBody: body,
+        smallIcon: 'ic_stat_pinby', iconColor: '#0F4BD8', channelId: 'arrivals', extra: { pin: pinId || null } }] });
+      return true;
+    } catch { return false; }
+  }
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   const opts = { body, tag: pinId ? 'pin-' + pinId : 'pinby', renotify: true, requireInteraction: !!pinId,
     vibrate: [300, 120, 300, 120, 300], icon: 'pinby-icono-192.png', badge: 'pinby-icono-192.png', data: { pin: pinId } };
@@ -529,12 +642,13 @@ async function notify(title, body, pinId) {
   } catch {}
   try { new Notification(title, opts); return true; } catch { return false; }
 }
-let current = null;
-function arrive(p, manual, silent) {
+let current = null, testing = false;
+// manual = the "Probar" button (a rehearsal: nothing is saved); manual + silent = opened from a notification
+function arrive(p, manual, silent, test = manual && !silent) {
   if (p.rep === 'visit' && !manual && !pending(p)) p.tasks.forEach(x => (x.done = false));
   const list = p.tasks.filter(x => !x.done);
   if (!list.length && !manual) return;
-  current = p;
+  current = p; testing = !!test; $('arTest').hidden = !testing;
   $('arName').textContent = p.name;
   $('arTasks').innerHTML = p.tasks.map((x, i) => `<li><label><input type="checkbox" data-i="${i}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label></li>`).join('');
   $('arNotesBox').hidden = !p.notes; $('arNotes').textContent = p.notes || ''; $('arNotesBox').open = false;
@@ -542,28 +656,37 @@ function arrive(p, manual, silent) {
   if (silent) return;
   chime();
   try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
-  notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), p.id);
-  p.lastFired = Date.now(); save();
+  notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), (testing ? 'test-' : '') + p.id);
+  if (!testing) { p.lastFired = Date.now(); save(); }
 }
 $('arTasks').addEventListener('change', e => {
-  const i = e.target.dataset.i; if (i == null || !current) return;
+  const i = e.target.dataset.i; if (i == null || !current || testing) return;
   current.tasks[+i].done = e.target.checked; current.upd = Date.now(); logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
   close('arrive');
-  if (current && !pending(current)) toast(t.allDoneToast);
+  if (current && !testing && !pending(current)) toast(t.allDoneToast);
 });
 function openPin(id) {
-  const p = state.pins.find(x => x.id === id); if (!p) return;
-  current = p; arrive(p, true, true);
+  const test = String(id).startsWith('test-'); // notification sent by "Probar"
+  const p = state.pins.find(x => x.id === (test ? id.slice(5) : id)); if (!p) return;
+  arrive(p, true, true, test);
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-pin') openPin(e.data.pin); });
+if (NATIVE) {
+  LN.createChannel({ id: 'arrivals', name: t.chArrivals, importance: 5, visibility: 1, vibration: true }).catch(() => {});
+  LN.addListener('localNotificationActionPerformed', a => { const id = a?.notification?.extra?.pin; if (id) setTimeout(() => openPin(id), 300); });
+}
 if (location.hash.startsWith('#pin-')) setTimeout(() => openPin(location.hash.slice(5)), 300);
 
 // ---------- Test "did you get it?" ----------
+async function askNotifications() {
+  if (NATIVE) { try { await LN.requestPermissions(); } catch {} return; }
+  if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+}
 async function runTest() {
-  if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+  await askNotifications();
   const sent = await notify(t.testNotif, t.testBody);
   $('testHelp').hidden = sent;
   document.querySelector('#test .row').hidden = !sent;
@@ -572,6 +695,92 @@ async function runTest() {
 $('testYes').addEventListener('click', () => { state.testOk = true; save(); close('test'); });
 $('testNo').addEventListener('click', () => { $('testHelp').hidden = false; document.querySelector('#test .row').hidden = true; });
 $('testOk').addEventListener('click', () => { close('test'); document.querySelector('#test .row').hidden = false; $('testHelp').hidden = true; });
+
+// ---------- Morning summary + alarms for places with set days ----------
+const morning = () => ({ on: state.morning?.on !== false, at: okTime(state.morning?.at) ? state.morning.at : '08:00' });
+// Everything that has to ring between `from` and `days` days later, in order
+function upcoming(from, days) {
+  const out = [], m = morning(), today = dayKey();
+  const names = list => { try { return new Intl.ListFormat(lang).format(list); } catch { return list.join(', '); } };
+  for (let i = 0; i <= days; i++) {
+    const day = startOfDay(new Date(from)); day.setDate(day.getDate() + i);
+    const due = state.pins.filter(p => p.rep === 'days' && p.days.includes(day.getDay()) && (dayKey(day) !== today || p.resetDay !== today || pending(p)))
+      .sort((a, b) => (fixedTime(a) || '99').localeCompare(fixedTime(b) || '99'));
+    if (m.on && due.length) out.push({ k: 'day', at: +at(day, m.at), title: t.helloTitle(state.name || '', due.length),
+      body: t.helloBody(names(due.map(p => p.name + (fixedTime(p) ? ` (${showTime(p.time)})` : '')))) });
+    for (const p of due) if (fixedTime(p) && leadOf(p) >= 0) {
+      const visit = +at(day, p.time);
+      out.push({ k: 'alarm', pin: p.id, at: visit - leadOf(p) * 60000, visit, title: t.alarmTitle(p.name, leadOf(p)), body: t.alarmBody(showTime(p.time), p.tasks.map(x => x.t).join(' · ')) });
+    }
+  }
+  return out.filter(x => x.at > from).sort((a, b) => a.at - b.at);
+}
+// Installed app: hand the next two weeks to Android, which rings even with Pinby closed or after a restart
+const SCHED_KEY = 'pinby.sched';
+let schedTimer = null, schedSig = '', schedRun = Promise.resolve();
+async function exactOk() { try { return (await LN.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch { return false; } }
+async function askExactAlarms() {
+  await askNotifications();
+  if (!NATIVE || await exactOk() || state.exactAsked) return;
+  state.exactAsked = true; save(); toast(t.exactAsk); await new Promise(r => setTimeout(r, 1800));
+  try { await LN.changeExactNotificationSetting(); } catch {}
+  window.pinbySchedule();
+}
+const schedId = x => { let h = 7; for (const c of x.k + (x.pin || '') + x.at) h = (h * 31 + c.charCodeAt(0)) % 2000000011; return h + 1; };
+async function syncSchedule() {
+  const list = upcoming(Date.now() + 5000, 14).slice(0, 300), exact = await exactOk();
+  const sig = JSON.stringify([exact, list]);
+  if (sig === schedSig) return;
+  try {
+    if ((await LN.checkPermissions()).display !== 'granted') return;
+    let old = []; try { old = JSON.parse(localStorage.getItem(SCHED_KEY)) || []; } catch {}
+    // Only what hasn't rung yet: cancelling the rest is pointless
+    old = old.filter(x => x.at > Date.now());
+    if (old.length) await LN.cancel({ notifications: old.map(x => ({ id: x.id })) });
+    const ids = list.map(x => ({ id: schedId(x), at: x.at }));
+    localStorage.setItem(SCHED_KEY, JSON.stringify(ids));
+    if (list.length) await LN.schedule({ notifications: list.map((x, i) => ({ id: ids[i].id, title: x.title, body: x.body, largeBody: x.body,
+      smallIcon: 'ic_stat_pinby', channelId: x.k === 'alarm' ? 'alarm' : 'morning', isExactNotification: exact,
+      schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { k: x.k, place: x.pin || null } })) });
+    schedSig = sig;
+  } catch {}
+}
+// Browser: it can only ring while the page is open, so check the clock
+function tick() {
+  const now = Date.now(), from = Math.max(state.tick || 0, +startOfDay());
+  if (state.tick) for (const x of upcoming(from, 1)) {
+    if (x.at > now) break;
+    if (x.k === 'alarm' && x.visit < now - 60000) continue;
+    notify(x.title, x.body); toast(x.title); chime();
+    if (x.k === 'alarm') try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
+  }
+  state.tick = now; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
+if (NATIVE) {
+  window.pinbySchedule = () => { clearTimeout(schedTimer); schedTimer = setTimeout(() => { schedRun = schedRun.then(syncSchedule); }, 800); };
+  LN.createChannel({ id: 'morning', name: t.chMorning, importance: 4, visibility: 1, vibration: true }).catch(() => {});
+  // The "alarm" channel is created in MainActivity, because it needs the phone's alarm sound
+  LN.addListener('localNotificationActionPerformed', a => {
+    const x = a?.notification?.extra; if (!x?.k) return;
+    setTimeout(() => {
+      document.querySelectorAll('.sheet.open').forEach(s => close(s.id)); showTab(false);
+      const p = x.k === 'alarm' && state.pins.find(q => q.id === x.place); if (p) openGo(p);
+    }, 300);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.pinbySchedule(); });
+} else setInterval(tick, 20000);
+// Settings: inside the bell, plus the name on the start screen
+function drawMorning() {
+  const m = morning(); $('mOn').checked = m.on; $('mAt').value = m.at; $('mAt').disabled = !m.on;
+  $('mName').value = $('wName').value = state.name || '';
+  $('mWeb').hidden = NATIVE;
+}
+function saveMorning() { state.morning = { on: $('mOn').checked, at: okTime($('mAt').value) ? $('mAt').value : morning().at }; save(); drawMorning(); window.pinbySchedule?.(); }
+$('mOn').addEventListener('change', saveMorning);
+$('mAt').addEventListener('change', saveMorning);
+for (const id of ['mName', 'wName']) $(id).addEventListener('input', e => { state.name = e.target.value.trim().slice(0, 30); save(); window.pinbySchedule?.(); });
+$('bell').addEventListener('click', drawMorning);
+drawMorning();
 
 // ---------- Location watching (geofence) ----------
 let gpsOk = null;
@@ -613,10 +822,28 @@ function onErr(e) {
   if (gpsErr === 1) showLocHelp();
 }
 function restartWatch() {
+  if (NATIVE) { if (watchId != null) BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; startWatch(); return; }
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = null; startWatch();
 }
+// Installed app: a foreground service keeps reading the location with the screen off or the app closed
+function startNativeWatch() {
+  return new Promise(res => {
+    if (watchId != null) return res(gpsOk !== false);
+    watchId = 'pending';
+    if (gpsOk !== true) { gpsOk = null; drawStatus(); }
+    BG.addWatcher({ backgroundTitle: t.bgTitle, backgroundMessage: t.bgMsg, requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
+      if (err) {
+        gpsOk = false; gpsErr = err.code === 'NOT_AUTHORIZED' ? 1 : 2; drawStatus();
+        if (gpsErr === 1) { BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; showLocHelp(); }
+        return res(false);
+      }
+      if (loc) { onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } }); res(true); }
+    }).then(id => { watchId = id; }).catch(() => { watchId = null; gpsOk = false; drawStatus(); res(false); });
+  });
+}
 function startWatch() {
+  if (NATIVE) { startNativeWatch(); return; }
   if (!navigator.geolocation) { gpsOk = false; gpsErr = 2; drawStatus(); return; }
   if (watchId != null) return;
   if (gpsOk !== true) { gpsOk = null; drawStatus(); }
@@ -636,6 +863,7 @@ function showLocHelp() {
 }
 async function locate() {
   if (me) { flyTo(me.lat, me.lng, 16); return; }
+  if (NATIVE) { if (watchId == null) startNativeWatch(); else if (gpsErr === 1) { BG.openSettings().catch(() => {}); } return; }
   gpsOk = null; drawStatus();
   lowAcc = false;
   const ok = await askLocation();
@@ -649,6 +877,7 @@ $('locClose').addEventListener('click', () => close('lochelp'));
 // Keep screen on so the browser keeps reading the GPS
 let lock = null;
 async function keepAwake() {
+  if (NATIVE) return drawStatus();
   try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; drawStatus(); }); } } catch {}
   drawStatus();
 }
@@ -690,34 +919,43 @@ function drawAcct() {
   } else if (!$('acctCode').hidden && $('acctCodeMail').dataset.m) acctView('acctCode');
   else acctView('acctOut');
 }
-function openAcct() { drawAcct(); open('acct'); }
+function openAcct() { if (!$('acctEmail').value) $('acctEmail').value = state.email || ''; drawPlanName(); drawAcct(); open('acct'); }
 $('logo').addEventListener('click', openAcct);
 $('acctLater').addEventListener('click', () => close('acct'));
 $('acctClose').addEventListener('click', () => close('acct'));
 $('acctClose2').addEventListener('click', () => close('acct'));
+async function sendCodeTo(m, btn) {
+  btn.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } });
+  btn.disabled = false;
+  if (error) { toast(t.sendErr); return false; }
+  state.privacyAt = Date.now(); save();
+  return true;
+}
+async function enterCode(m, code, btn) {
+  if (code.length < 6) { toast(t.badCode); return false; }
+  btn.disabled = true;
+  const { data, error } = await sb.auth.verifyOtp({ email: m, token: code, type: 'email' });
+  if (!error && data?.user) { user = data.user; await pull(); }
+  btn.disabled = false;
+  if (!user) toast(t.badCode);
+  return !!user;
+}
 $('acctForm').addEventListener('submit', async e => {
   e.preventDefault();
   const m = $('acctEmail').value.trim().toLowerCase();
   if (!okEmail(m)) return toast(t.badEmail);
   if (!$('acctPriv').checked) return toast(t.needPrivacy);
-  $('acctSend').disabled = true;
-  const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } });
-  $('acctSend').disabled = false;
-  if (error) return toast(t.sendErr);
-  state.privacyAt = Date.now(); save();
+  if (!await sendCodeTo(m, $('acctSend'))) return;
   $('acctCodeMail').dataset.m = m; $('acctCodeMail').textContent = t.codeSent(m);
   $('acctCodeIn').value = ''; acctView('acctCode'); setTimeout(() => $('acctCodeIn').focus(), 50);
 });
 $('acctCodeForm').addEventListener('submit', async e => {
   e.preventDefault();
   const m = $('acctCodeMail').dataset.m, code = $('acctCodeIn').value.replace(/\D/g, '');
-  if (code.length < 6) return toast(t.badCode);
-  $('acctVerify').disabled = true;
-  const { data, error } = await sb.auth.verifyOtp({ email: m, token: code, type: 'email' });
-  $('acctVerify').disabled = false;
-  if (error || !data?.user) return toast(t.badCode);
-  user = data.user; $('acctCodeMail').dataset.m = '';
-  close('acct'); toast(t.welcomeBack); await pull(); drawAcct();
+  if (!await enterCode(m, code, $('acctVerify'))) return;
+  $('acctCodeMail').dataset.m = '';
+  close('acct'); toast(t.welcomeBack); drawAcct();
 });
 $('acctOther').addEventListener('click', () => { $('acctCodeMail').dataset.m = ''; acctView('acctOut'); });
 $('acctOut2').addEventListener('click', async () => { await flush(); await sb.auth.signOut(); user = null; drawAcct(); });
@@ -755,14 +993,18 @@ function mergeRemote(r) {
 async function pull() {
   if (!sb || !user) return;
   const { data, error } = await sb.from('user_state').select('data').eq('user_id', user.id).maybeSingle();
-  if (!error && data) mergeRemote(data.data);
+  if (!error && data) {
+    const r = data.data;
+    if (PLANS.includes(r?.plan) && r.planAt > (state.planAt || 0)) { state.plan = r.plan; state.planAt = r.planAt; }
+    mergeRemote(r);
+  }
   await push();
 }
 async function push() {
   if (!sb || !user) return;
   clearTimeout(pushTimer); pushTimer = null;
   syncState = 'busy';
-  const data = { pins: state.pins.map(({ inside, ...p }) => p), hist: state.hist, inbox: state.inbox, deleted: state.deleted };
+  const data = { pins: state.pins.map(({ inside, ...p }) => p), hist: state.hist, inbox: state.inbox, deleted: state.deleted, plan: state.plan, planAt: state.planAt };
   const { error } = await sb.from('user_state').upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
   syncState = error ? 'err' : 'ok';
   if ($('acct').classList.contains('open')) drawAcct();
@@ -774,33 +1016,226 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if (sb) sb.auth.getSession().then(({ data }) => { user = data?.session?.user || null; if (user) pull(); });
 function askAccount() { if (sb && !user && !state.acctAsked) { state.acctAsked = true; save(); openAcct(); } }
 
+// ---------- Plans (nothing is charged yet: Pro and Empresas are open during the trial) ----------
+const PLANS = ['free', 'pro', 'team'], LIMITS = { free: 10, pro: 20, team: Infinity };
+const planOf = () => PLANS.includes(state.plan) ? state.plan : 'free';
+// Free counts every saved place. Pro counts active ones: something pending, or tasks that repeat
+const inUse = p => p.rep !== 'none' || pending(p) > 0;
+const usedPlaces = () => planOf() === 'free' ? state.pins.length : state.pins.filter(inUse).length;
+const placesFull = () => usedPlaces() >= LIMITS[planOf()];
+const hasVoice = () => planOf() !== 'free';
+function addPlace(latlng) {
+  if (placesFull()) return openPlans('full');
+  openEditor(null, latlng);
+  if (voiceDraft) { $('edName').value = voiceDraft.name; draftTasks = voiceDraft.tasks.map(x => ({ t: x, done: false })); drawDraft(); setVoiceDraft(null); }
+}
+const pickedPlan = () => document.querySelector('#planList input:checked')?.value || 'free';
+function drawPlanName() { $('acctPlan').textContent = t.plans[planOf()][0] + ' · ' + t.planUse[planOf()](usedPlaces()); }
+function drawPlanBtn() {
+  const k = pickedPlan();
+  $('planGo').textContent = t.planGo(t.plans[k][0]);
+}
+$('planList').innerHTML = PLANS.map(k => {
+  const [name, price, per, items] = t.plans[k];
+  return `<label class="plan"><input type="radio" name="plan" value="${k}"><span class="planbox">
+    <span class="planhead"><b>${esc(name)}</b><span class="price"><strong>${esc(price)}</strong>${per ? ` <small>${esc(per)}</small>` : ''}</span></span>
+    ${k === 'free' ? '' : `<span class="trial">${esc(t.planTrial)}</span>`}
+    ${items.map(x => x[0] === '*' ? `<span class="perk soon">${esc(x.slice(1))} <em>${esc(t.planSoon)}</em></span>` : `<span class="perk">${esc(x)}</span>`).join('')}
+  </span></label>`;
+}).join('');
+$('planList').addEventListener('change', drawPlanBtn);
+function openPlans(why) { // why: 'full' (no room for another place), 'voice' (microphone) or nothing
+  const cur = planOf();
+  $('planTitle').textContent = why === 'full' ? t.planFull[cur] : why ? t.planVoice : t.planTitle;
+  $('planSub').textContent = why === 'full' ? t.planFullSub[cur] : why ? t.planVoiceSub : t.planSub;
+  $('planClose').hidden = !state.plan && !state.started; // first time: one has to be chosen (Free is already marked)
+  const k = why ? PLANS[PLANS.indexOf(cur) + 1] : cur;
+  document.querySelectorAll('#planList input').forEach(i => { i.checked = i.value === k; i.parentNode.hidden = !!why && PLANS.indexOf(i.value) <= PLANS.indexOf(cur); });
+  hideToast(); drawPlanBtn(); open('plans'); $('plans').scrollTop = 0;
+}
+$('planClose').addEventListener('click', () => close('plans'));
+$('planGo').addEventListener('click', () => {
+  state.plan = pickedPlan(); state.planAt = Date.now(); save();
+  close('plans');
+  if (state.started) toast(t.planSaved(t.plans[state.plan][0]));
+  else nextIntro();
+});
+$('acctPlanBtn').addEventListener('click', () => { close('acct'); openPlans(); });
+
+// ---------- Voice: create reminders by talking (uses the phone's own speech recognition) ----------
+const WebSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechLang = (navigator.language || '').toLowerCase().startsWith(lang) ? navigator.language : lang === 'es' ? 'es-AR' : 'en-US';
+// <parse>
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+const NOT_VERBS = new Set('bar lugar hogar pilar mar taller alquiler mujer bazar altar militar familiar escolar popular azucar par ayer caracter dolar celular titular auxiliar particular collar pulgar angular polar solar lunar similar regular super cancer lider hotelier sur por ser primer tercer cualquier'.split(' '));
+const isVerb = w => { const x = plain(w).replace(/[^a-zñ]/g, ''); return x.length > 2 && !NOT_VERBS.has(x) && /(ar|er|ir)(l[aeo]s?|sel[aeo]s?|me|se|nos)?$/.test(x) && !/^(para|sobre|entre|claro|cara|caro|sale|hola)$/.test(x); };
+const LINKS = new Set('a de que para sin por al hacer poder querer dejar ir saber deber'.split(' '));
+function splitTasks(text) {
+  const out = [];
+  for (const part of text.split(lang === 'es' ? /[,;.]+\s*|\s+(?:después|despues|luego|también|tambien|además|ademas)\s+/i : /[,;.]+\s*|\s+(?:and then|and also|and|then)\s+/i)) {
+    let cur = [];
+    const push = () => { while (cur.length && /^(y|e|and)$/i.test(cur[cur.length - 1])) cur.pop(); if (cur.length) out.push(cur.join(' ')); cur = []; };
+    for (const w of part.trim().split(/\s+/).filter(Boolean)) {
+      if (lang === 'es' && cur.length && isVerb(w) && !LINKS.has(plain(cur[cur.length - 1]))) push();
+      if (!cur.length && /^(y|e|and|que|to)$/i.test(w)) continue;
+      cur.push(w);
+    }
+    push();
+  }
+  return out.map(x => capital(x).slice(0, 80)).slice(0, 20);
+}
+// "Cuando llegue a lo de Rosa cobrar y bajar mercadería" -> { place: 'lo de Rosa', tasks: ['Cobrar', 'Bajar mercadería'] }
+function parseVoice(raw) {
+  let s = raw.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+  const es = lang === 'es', must = es ? '(?:tengo que|hay que|tenemos que|necesito|debo|quiero|(?:recordame|recuérdame|acordame|avisame|avísame)(?: que| de)?(?: tengo que| hay que)?)' : "(?:i need to|i have to|i must|remind me to|to)";
+  const lead = new RegExp('^(?:hola |ok |pinby |hey )*(?:' + (es ? '(?:recordame|recuérdame|acordame|haceme acordar|hazme acordar|avisame|avísame|quiero que me (?:recuerdes|avises))(?: que| de)?(?: tengo que)?' : '(?:please )?remind me(?: to)?') + ')?[ ,:]*', 'i');
+  s = s.replace(lead, '');
+  const arrive = es ? '(?:cuando (?:yo )?(?:llegue|llego|esté|este|estoy|pase|paso|vaya|voy|entre)|al (?:llegar|pasar)|apenas llegue)(?: a| en| por| hasta)?(?=l? )l?' : "(?:when|once|as soon as) (?:i am|i'm|i|we) ?(?:get to|arrive at|arrive in|arrive to|reach|go to|at|am at|pass by)";
+  const clean = p => p.replace(/^[\s,]+|[\s,]+$/g, '');
+  const place = p => ({ place: clean(p) });
+  let m = s.match(new RegExp('^' + arrive + ' (.+)$', 'i')) || (es ? s.match(/^(?:en|a) (.+)$/i) : s.match(/^at (.+)$/i));
+  if (m) {
+    const rest = m[1], cut = rest.match(new RegExp('^(.+?)(?:\\s*[,:;]\\s*(?:' + must + ' )?| ' + must + ' )(.+)$', 'i'));
+    if (cut) return { ...place(cut[1]), tasks: splitTasks(cut[2]) };
+    if (es) { const w = rest.split(' '), i = w.findIndex((x, k) => k > 0 && isVerb(x)); if (i > 0) return { ...place(w.slice(0, i).join(' ')), tasks: splitTasks(w.slice(i).join(' ')) }; }
+    return { ...place(rest), tasks: [] };
+  }
+  m = s.match(new RegExp('^(.+?),? ' + arrive + ' (.+)$', 'i'));
+  if (!m && es) m = s.match(/^(.+?)() en (lo de .+)$/i)?.filter((_, i) => i !== 2);
+  if (m) return { ...place(m[2]), tasks: splitTasks(m[1].replace(new RegExp('^' + must + ' ', 'i'), '')) };
+  return { place: '', tasks: splitTasks(s.replace(new RegExp('^' + must + ' ', 'i'), '')) };
+}
+const nameWords = s => plain(s).replace(/[^a-z0-9ñ ]/g, ' ').split(' ').filter(w => w && !/^(el|la|los|las|lo|de|del|a|al|en|mi|casa|the|my|of)$/.test(w));
+function knownPlace(said, pins) {
+  const w = nameWords(said);
+  if (!w.length) return /casa|home/.test(plain(said)) ? pins.find(p => p.type === 'home') : undefined;
+  let best, score = 0;
+  for (const p of pins) {
+    const n = nameWords(p.name), hit = w.filter(x => n.includes(x)).length;
+    if (hit && hit === Math.min(w.length, n.length) && hit / Math.max(w.length, n.length) > score) { best = p; score = hit / Math.max(w.length, n.length); }
+  }
+  return best;
+}
+// </parse>
+$('mic').setAttribute('aria-label', t.vMic); $('edMic').setAttribute('aria-label', t.vMicTasks);
+let voiceDraft = null, stopListening = null;
+function setVoiceDraft(d) {
+  voiceDraft = d; $('vbar').hidden = !d;
+  if (d) $('vbarText').textContent = t.vPick(d.name) + (d.tasks.length ? ' (' + d.tasks.join(', ') + ')' : '');
+}
+function listenWeb(onText) {
+  return new Promise((res, rej) => {
+    if (!WebSR) return rej('unsupported');
+    const r = new WebSR(); let text = '', err = '';
+    r.lang = speechLang; r.interimResults = true; r.continuous = false;
+    r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(' '); onText(text); };
+    r.onerror = e => { err = e.error; };
+    r.onend = () => text ? res(text) : rej(err === 'not-allowed' || err === 'service-not-allowed' ? 'denied' : err === 'network' ? 'network' : 'none');
+    stopListening = cancel => cancel ? r.abort() : r.stop();
+    r.start();
+  });
+}
+async function listenNative() {
+  if (!(await SR.available()).available) throw 'unsupported';
+  if ((await SR.requestPermissions()).speechRecognition !== 'granted') throw 'denied';
+  stopListening = () => { SR.stop().catch(() => {}); }; // the plugin never answers stop(), so don't wait for it
+  try { return (await SR.start({ language: speechLang, maxResults: 1, partialResults: false, popup: false })).matches?.[0] || ''; }
+  catch (e) { throw /network/i.test(e?.message || '') ? 'network' : 'none'; }
+}
+let listenRun = 0;
+async function listen(onlyTasks) {
+  if (!hasVoice()) { openPlans('voice'); return ''; }
+  const run = ++listenRun;
+  $('vHelp').textContent = onlyTasks ? t.vTasksHelp : t.vHelp; $('vEx').textContent = onlyTasks ? t.vTasksEx : t.vEx;
+  $('vText').textContent = ''; hideToast(); hideSug(); open('voice');
+  try {
+    const text = await (NATIVE ? listenNative() : listenWeb(x => { if (run === listenRun) $('vText').textContent = x; }));
+    if (run !== listenRun) return ''; // cancelled while listening
+    if (!text) throw 'none';
+    return text;
+  } catch (e) {
+    if (run === listenRun) toast({ denied: t.vDenied, unsupported: t.vNoMic, network: t.vNet }[e] || t.vNone);
+    return '';
+  } finally { if (run === listenRun) { close('voice'); stopListening = null; } }
+}
+$('vStop').addEventListener('click', () => stopListening?.(false));
+$('vCancel').addEventListener('click', () => { listenRun++; stopListening?.(true); stopListening = null; close('voice'); });
+$('mic').addEventListener('click', async () => {
+  setVoiceDraft(null);
+  const text = await listen(false); if (!text) return;
+  const { place, tasks } = parseVoice(text);
+  const p = place && knownPlace(place, state.pins);
+  if (p) {
+    openEditor(p); draftTasks.push(...tasks.map(x => ({ t: x, done: false }))); drawDraft();
+    if (tasks.length) toast(t.vAdded(p.name));
+    return;
+  }
+  if (placesFull()) return openPlans('full');
+  setVoiceDraft({ name: capital(place).slice(0, 60), tasks });
+  if (/^(aca|aqui|here|este lugar|this place)$/.test(plain(place)) && me) { voiceDraft.name = ''; return addPlace({ lat: me.lat, lng: me.lng }); }
+  if (place) { $('q').value = place.replace(/^(?:lo de|la casa de|el|la|los|las|the) /i, ''); $('q').dispatchEvent(new Event('input', { bubbles: true })); }
+});
+$('vbarX').addEventListener('click', () => { setVoiceDraft(null); hideSug(); });
+$('edMic').addEventListener('click', async () => {
+  const text = await listen(true); if (!text) return;
+  draftTasks.push(...parseVoice(text).tasks.map(x => ({ t: x, done: false }))); drawDraft();
+});
+
+// ---------- First visit: welcome + email, then plan, then the guided tour, then permissions ----------
+function nextIntro() {
+  hideToast();
+  close('hello');
+  if (!state.helloDone) open('hello');
+  else if (!state.plan) openPlans();
+  else if (!state.toured) startTour();
+  else open('welcome');
+}
+function helloDone() { state.helloDone = true; state.acctAsked = true; save(); nextIntro(); }
+let helloMail = '';
+$('hiLocal').hidden = !!sb;
+$('hiMailForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('hiEmail').value.trim().toLowerCase();
+  if (!okEmail(m)) return toast(t.badEmail);
+  if (!$('hiPriv').checked) return toast(t.needPrivacy);
+  if (!sb) { state.email = m; state.privacyAt = Date.now(); return helloDone(); }
+  if (!await sendCodeTo(m, $('hiSend'))) return;
+  helloMail = m; $('hiCodeMail').textContent = t.codeSent(m); $('hiCode').value = '';
+  $('hiMailForm').hidden = true; $('hiCodeForm').hidden = false; $('hiCode').focus();
+});
+$('hiCodeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await enterCode(helloMail, $('hiCode').value.replace(/\D/g, ''), $('hiVerify'))) helloDone();
+});
+$('hiOther').addEventListener('click', () => { $('hiCodeForm').hidden = true; $('hiMailForm').hidden = false; });
+$('hiSkip').addEventListener('click', helloDone);
+
 // ---------- Guided tour (first visit, can be replayed) ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let tourStep = -1, tourRun = 0, demoMarker = null;
 const tourSteps = [
-  { el: () => $('search') },
-  { el: () => $('map'), area: () => { const r = $('map').getBoundingClientRect(); const c = { x: r.left + r.width / 2, y: r.top + r.height * .4 }; return { left: c.x - 70, top: c.y - 70, width: 140, height: 140 }; },
-    enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .4 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
+  { el: () => $('search'), area: () => { const a = $('search').getBoundingClientRect(), m = $('map').getBoundingClientRect(); return { left: m.left + 8, top: a.top, width: m.width - 16, height: m.top + m.height * .45 - a.top }; },
+    enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .3 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
   { el: () => $('edForm'), enter: async run => {
       demoMarker?.remove(); demoMarker = null;
-      openEditor(null, map.getCenter()); $('edName').blur(); $('edNew').blur();
-      for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(45); }
-      for (const task of t.demoTasks) {
-        for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(35); }
-        await sleep(250); if (run !== tourRun) return; addTask(); $('edNew').blur();
+      openEditor(null, map.getCenter(), false); // the demo types by itself: never focus, or the phone keyboard pops up
+      for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(30); }
+      for (const task of t.demoTasks.slice(0, 2)) {
+        for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(25); }
+        await sleep(150); if (run !== tourRun) return;
+        draftTasks.push({ t: task, done: false }); $('edNew').value = ''; drawDraft();
       }
+      draftType = 'shop'; draftRep = 'visit'; drawDraft();
     } },
-  { el: () => $('edType'), enter: () => { draftType = 'shop'; draftRep = 'days'; draftDays = [1, 4]; drawDraft(); $('edType').scrollIntoView({ block: 'center' }); },
-    area: () => { const a = $('edType').getBoundingClientRect(), b = $('edDays').getBoundingClientRect(); return { left: a.left, top: a.top, width: a.width, height: b.bottom - a.top }; } },
   { el: () => document.querySelector('#arrive .card'), enter: () => {
       close('editor');
       $('arName').textContent = t.demoName;
-      $('arTasks').innerHTML = t.demoTasks.map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
-      $('arNotesBox').hidden = true; open('arrive');
+      $('arTasks').innerHTML = t.demoTasks.slice(0, 2).map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
+      $('arNotesBox').hidden = true; $('arTest').hidden = true; open('arrive');
     } },
   { el: () => $('panel'), enter: () => { close('arrive'); showTab(false); } },
-  { el: () => $('tabHist') },
-  { el: () => $('bell') },
+  { el: () => $('tabHist'), enter: () => { $('bell').classList.add('pulse'); setTimeout(() => $('bell').classList.remove('pulse'), 2500); } },
   { el: () => $('status') }
 ];
 function placeTour() {
@@ -844,15 +1279,17 @@ async function begin() {
   state.started = true; save();
   unlockAudio();
   keepAwake();
+  if (NATIVE) await askNotifications(); // Android 13+ needs this first for the "Pinby está activo" notification
   await locate();
-  if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
+  if (!NATIVE) await askNotifications();
   askAccount();
 }
 $('start').addEventListener('click', begin);
-if (state.started) { close('welcome'); startWatch(); keepAwake(); }
-if (!state.toured) setTimeout(startTour, 400);
+if (state.started) { close('hello'); startWatch(); keepAwake(); if (!state.toured) setTimeout(startTour, 400); }
+else nextIntro();
+if (!NATIVE && isAndroid) { const a = document.createElement('a'); a.className = 'getapp big'; a.href = APK_URL; a.textContent = t.getApp; $('start').after(a); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 resetRepeats(); weeklyCheck();
 // Arrivals already come as phone notifications, so the inbox keeps only summaries and achievements
 state.inbox = state.inbox.filter(x => x.kind !== 'arrive');
