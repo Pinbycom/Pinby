@@ -32,7 +32,18 @@ const T = {
     notFound: 'No encontré esa dirección', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
     arrivedNotif: name => 'Llegaste a ' + name, deleted: 'Lugar borrado', allDoneToast: '¡Todo hecho en este lugar!',
     deleteAsk: '¿Borrar este lugar?',
-    history: 'Historial', kind: 'Tipo de lugar', repeatLbl: '¿Se repiten las tareas?', repNone: 'No', repVisit: 'Cada visita', repDays: 'Ciertos días',
+    history: 'Historial', kind: 'Tipo de lugar', repeatLbl: '¿Se repiten las tareas?', repNone: 'No', repVisit: 'Cada visita', repDays: 'Días fijos',
+    visitAt: '¿A qué hora pasás?', alarm: 'Alarma',
+    leads: m => m < 0 ? 'Sin alarma' : m === 0 ? 'A esa hora' : (m < 60 ? m + ' min' : m === 60 ? '1 hora' : m / 60 + ' horas') + ' antes',
+    atTime: h => ' a las ' + h, savedDay: h => 'Guardado. Te lo recuerdo a las ' + h + ' cada día que toque',
+    helloTitle: (name, n) => (name ? `¡Hola, ${name}! ` : '') + (n === 1 ? 'Hoy te espera 1 lugar' : `Hoy te esperan ${n} lugares`),
+    helloBody: list => list + '. ¿Listo para revisar tu ruta?',
+    alarmTitle: (name, m) => m ? `En ${m < 60 ? m + ' min' : m === 60 ? '1 hora' : m / 60 + ' horas'}: ${name}` : `Es la hora: ${name}`,
+    alarmBody: (h, tasks) => `Tenés que pasar a las ${h}. ${tasks}`,
+    morning: 'Resumen de la mañana', morningSub: 'Los lugares que te tocan ese día', morningAt: 'Hora del resumen',
+    yourName: '¿Cómo te llamás?', yourNameEx: 'Tu nombre (opcional)', chMorning: 'Resumen de la mañana',
+    webOnly: 'En el navegador, el resumen y las alarmas llegan solo con Pinby abierto.',
+    exactAsk: 'Permití "Alarmas y recordatorios" para que suene justo a la hora',
     notes: 'Notas', notesHint: '(no salen en el aviso)', notesEx: 'Ej: Rosa 11 5555-1234. Abre 9 a 13. Pagar en efectivo.',
     days: ['D', 'L', 'M', 'M', 'J', 'V', 'S'], daysLong: ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'],
     types: { client: 'Cliente', shop: 'Comercio', home: 'Casa', work: 'Trabajo', health: 'Salud', other: 'Otro' },
@@ -93,7 +104,18 @@ const T = {
     notFound: "Couldn't find that address", testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
     arrivedNotif: name => 'You arrived at ' + name, deleted: 'Place deleted', allDoneToast: 'All done here!',
     deleteAsk: 'Delete this place?',
-    history: 'History', kind: 'Place type', repeatLbl: 'Do the tasks repeat?', repNone: 'No', repVisit: 'Every visit', repDays: 'Some days',
+    history: 'History', kind: 'Place type', repeatLbl: 'Do the tasks repeat?', repNone: 'No', repVisit: 'Every visit', repDays: 'Set days',
+    visitAt: 'What time do you go?', alarm: 'Alarm',
+    leads: m => m < 0 ? 'No alarm' : m === 0 ? 'At that time' : (m < 60 ? m + ' min' : m === 60 ? '1 hour' : m / 60 + ' hours') + ' before',
+    atTime: h => ' at ' + h, savedDay: h => "Saved. I'll remind you at " + h + ' on each of those days',
+    helloTitle: (name, n) => (name ? `Hi ${name}! ` : '') + (n === 1 ? '1 place is waiting for you today' : `${n} places are waiting for you today`),
+    helloBody: list => list + '. Ready to check your route?',
+    alarmTitle: (name, m) => m ? `In ${m < 60 ? m + ' min' : m === 60 ? '1 hour' : m / 60 + ' hours'}: ${name}` : `It's time: ${name}`,
+    alarmBody: (h, tasks) => `You need to be there at ${h}. ${tasks}`,
+    morning: 'Morning summary', morningSub: 'The places you have that day', morningAt: 'Summary time',
+    yourName: "What's your name?", yourNameEx: 'Your name (optional)', chMorning: 'Morning summary',
+    webOnly: 'In the browser, the summary and alarms only arrive while Pinby is open.',
+    exactAsk: 'Allow "Alarms & reminders" so it rings right on time',
     notes: 'Notes', notesHint: "(not shown in the reminder)", notesEx: 'E.g. Rosa 555-1234. Open 9 to 1. Pays cash.',
     days: ['S', 'M', 'T', 'W', 'T', 'F', 'S'], daysLong: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
     types: { client: 'Client', shop: 'Store', home: 'Home', work: 'Work', health: 'Health', other: 'Other' },
@@ -153,6 +175,13 @@ const pending = p => p.tasks.filter(x => !x.done).length;
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const weekStart = (d = new Date()) => { const x = startOfDay(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+// ---- Hours ("09:30") ----
+const okTime = h => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+const at = (day, h) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), +h.slice(0, 2), +h.slice(3));
+const showTime = h => at(new Date(), h).toLocaleTimeString(navigator.language || lang, { hour: 'numeric', minute: '2-digit', ...(/^es-AR/i.test(navigator.language) ? { hourCycle: 'h23' } : {}) });
+const LEADS = [-1, 0, 10, 15, 30, 45, 60, 120, 180];
+const leadOf = p => LEADS.includes(p.lead) ? p.lead : 30;
+const fixedTime = p => p.rep === 'days' && okTime(p.time) ? p.time : '';
 // ---- Place types ----
 const TYPES = {
   client: { c: '#1B2B6B', i: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
@@ -288,8 +317,8 @@ function drawList() {
     const n = activeToday(p) ? pending(p) : 0;
     const d = me ? dist(me.lat, me.lng, p.lat, p.lng) : null;
     return { p, n, d };
-  }).sort((a, b) => (b.n > 0) - (a.n > 0) || (a.d ?? 0) - (b.d ?? 0));
-  const repTxt = p => p.rep === 'visit' ? t.everyVisit : p.rep === 'days' ? t.every(p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => t.daysLong[i]).join(', ')) : '';
+  }).sort((a, b) => (b.n > 0) - (a.n > 0) || (b.p.rep === 'days') - (a.p.rep === 'days') || (fixedTime(a.p) || '99').localeCompare(fixedTime(b.p) || '99') || (a.d ?? 0) - (b.d ?? 0));
+  const repTxt = p => p.rep === 'visit' ? t.everyVisit : p.rep === 'days' ? (fixedTime(p) && activeToday(p) ? t.today + ' ' + showTime(p.time) : t.every(p.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(i => t.daysLong[i]).join(', ')) + (fixedTime(p) ? t.atTime(showTime(p.time)) : '')) : '';
   ul.innerHTML = rows.map(({ p, n, d }) => `
     <li data-edit="${p.id}">
       <div class="pinic" style="background:${n ? typeOf(p).c : '#c9cfe2'}">${icon(p.type, 20, '#fff')}${n ? `<i>${n}</i>` : ''}</div>
@@ -305,7 +334,7 @@ $('list').addEventListener('click', e => {
   else if (b.dataset.edit) openEditor(p);
   else { flyTo(p.lat, p.lng); arrive(p, true); }
 });
-function refresh() { drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
+function refresh() { window.pinbySchedule?.(); drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
 
 // ---------- Tabs: places / history ----------
 function showTab(h) {
@@ -376,7 +405,10 @@ $('edDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(i => `<button type="button" da
 $('edType').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { draftType = b.dataset.k; drawDraft(); } });
 $('edRep').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { draftRep = v; if (v === 'days' && !draftDays.length) draftDays = [new Date().getDay()]; drawDraft(); } });
 $('edDays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = +b.dataset.d; draftDays = draftDays.includes(d) ? draftDays.filter(x => x !== d) : [...draftDays, d]; drawDraft(); });
+$('edLead').innerHTML = LEADS.map(m => `<option value="${m}">${esc(t.leads(m))}</option>`).join('');
+$('edTime').addEventListener('input', () => { $('edLead').disabled = !$('edTime').value; });
 function drawDraft() {
+  $('edWhen').hidden = draftRep !== 'days'; $('edLead').disabled = !$('edTime').value;
   $('edTasks').innerHTML = draftTasks.map((x, i) => `<li><span>${esc(x.t)}</span><button type="button" data-rm="${i}" aria-label="Quitar">×</button></li>`).join('');
   document.querySelectorAll('#edRadius button').forEach(b => b.classList.toggle('on', +b.dataset.r === draftR));
   document.querySelectorAll('#edType button').forEach(b => b.classList.toggle('on', b.dataset.k === draftType));
@@ -392,6 +424,7 @@ function openEditor(p, latlng) {
   draftR = p ? p.r : 200;
   draftType = p ? p.type : 'other'; draftRep = p ? p.rep : 'none'; draftDays = p ? p.days.slice() : [];
   $('edNotes').value = p ? p.notes : '';
+  $('edTime').value = p && okTime(p.time) ? p.time : ''; $('edLead').value = p ? leadOf(p) : 30;
   $('edDel').hidden = !p;
   $('edNew').value = '';
   drawDraft(); open('editor');
@@ -421,12 +454,16 @@ $('edForm').addEventListener('submit', e => {
   if (draftRep === 'days' && !draftDays.length) draftRep = 'none';
   Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, type: draftType, rep: draftRep, days: draftDays,
     notes: $('edNotes').value.trim().slice(0, 400), inside: false });
+  p.time = p.rep === 'days' && okTime($('edTime').value) ? $('edTime').value : ''; p.lead = +$('edLead').value;
   if (p.rep === 'days') p.resetDay = dayKey();
   p.upd = Date.now();
   if (isNew) state.pins.push(p);
-  save(); close('editor'); refresh(); toast(t.saved);
+  save(); close('editor'); refresh(); toast(p.rep === 'days' && morning().on ? t.savedDay(showTime(morning().at)) : t.saved);
   if (me) check(me);
-  if (isNew && !state.testOk) runTest();
+  (async () => {
+    if (fixedTime(p) && p.lead >= 0) await askExactAlarms();
+    if (isNew && !state.testOk) runTest();
+  })();
 });
 map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) openEditor(null, { lat: e.lngLat.lat, lng: e.lngLat.lng }); });
 
@@ -580,6 +617,92 @@ async function runTest() {
 $('testYes').addEventListener('click', () => { state.testOk = true; save(); close('test'); });
 $('testNo').addEventListener('click', () => { $('testHelp').hidden = false; document.querySelector('#test .row').hidden = true; });
 $('testOk').addEventListener('click', () => { close('test'); document.querySelector('#test .row').hidden = false; $('testHelp').hidden = true; });
+
+// ---------- Morning summary + alarms for places with set days ----------
+const morning = () => ({ on: state.morning?.on !== false, at: okTime(state.morning?.at) ? state.morning.at : '08:00' });
+// Everything that has to ring between `from` and `days` days later, in order
+function upcoming(from, days) {
+  const out = [], m = morning(), today = dayKey();
+  const names = list => { try { return new Intl.ListFormat(lang).format(list); } catch { return list.join(', '); } };
+  for (let i = 0; i <= days; i++) {
+    const day = startOfDay(new Date(from)); day.setDate(day.getDate() + i);
+    const due = state.pins.filter(p => p.rep === 'days' && p.days.includes(day.getDay()) && (dayKey(day) !== today || p.resetDay !== today || pending(p)))
+      .sort((a, b) => (fixedTime(a) || '99').localeCompare(fixedTime(b) || '99'));
+    if (m.on && due.length) out.push({ k: 'day', at: +at(day, m.at), title: t.helloTitle(state.name || '', due.length),
+      body: t.helloBody(names(due.map(p => p.name + (fixedTime(p) ? ` (${showTime(p.time)})` : '')))) });
+    for (const p of due) if (fixedTime(p) && leadOf(p) >= 0) {
+      const visit = +at(day, p.time);
+      out.push({ k: 'alarm', pin: p.id, at: visit - leadOf(p) * 60000, visit, title: t.alarmTitle(p.name, leadOf(p)), body: t.alarmBody(showTime(p.time), p.tasks.map(x => x.t).join(' · ')) });
+    }
+  }
+  return out.filter(x => x.at > from).sort((a, b) => a.at - b.at);
+}
+// Installed app: hand the next two weeks to Android, which rings even with Pinby closed or after a restart
+const SCHED_KEY = 'pinby.sched';
+let schedTimer = null, schedSig = '', schedRun = Promise.resolve();
+async function exactOk() { try { return (await LN.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch { return false; } }
+async function askExactAlarms() {
+  await askNotifications();
+  if (!NATIVE || await exactOk() || state.exactAsked) return;
+  state.exactAsked = true; save(); toast(t.exactAsk); await new Promise(r => setTimeout(r, 1800));
+  try { await LN.changeExactNotificationSetting(); } catch {}
+  window.pinbySchedule();
+}
+const schedId = x => { let h = 7; for (const c of x.k + (x.pin || '') + x.at) h = (h * 31 + c.charCodeAt(0)) % 2000000011; return h + 1; };
+async function syncSchedule() {
+  const list = upcoming(Date.now() + 5000, 14).slice(0, 300), exact = await exactOk();
+  const sig = JSON.stringify([exact, list]);
+  if (sig === schedSig) return;
+  try {
+    if ((await LN.checkPermissions()).display !== 'granted') return;
+    let old = []; try { old = JSON.parse(localStorage.getItem(SCHED_KEY)) || []; } catch {}
+    // Only what hasn't rung yet: cancelling the rest is pointless
+    old = old.filter(x => x.at > Date.now());
+    if (old.length) await LN.cancel({ notifications: old.map(x => ({ id: x.id })) });
+    const ids = list.map(x => ({ id: schedId(x), at: x.at }));
+    localStorage.setItem(SCHED_KEY, JSON.stringify(ids));
+    if (list.length) await LN.schedule({ notifications: list.map((x, i) => ({ id: ids[i].id, title: x.title, body: x.body, largeBody: x.body,
+      smallIcon: 'ic_stat_pinby', channelId: x.k === 'alarm' ? 'alarm' : 'morning', isExactNotification: exact,
+      schedule: { at: new Date(x.at), allowWhileIdle: true }, extra: { k: x.k, place: x.pin || null } })) });
+    schedSig = sig;
+  } catch {}
+}
+// Browser: it can only ring while the page is open, so check the clock
+function tick() {
+  const now = Date.now(), from = Math.max(state.tick || 0, +startOfDay());
+  if (state.tick) for (const x of upcoming(from, 1)) {
+    if (x.at > now) break;
+    if (x.k === 'alarm' && x.visit < now - 60000) continue;
+    notify(x.title, x.body); toast(x.title); chime();
+    if (x.k === 'alarm') try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
+  }
+  state.tick = now; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
+if (NATIVE) {
+  window.pinbySchedule = () => { clearTimeout(schedTimer); schedTimer = setTimeout(() => { schedRun = schedRun.then(syncSchedule); }, 800); };
+  LN.createChannel({ id: 'morning', name: t.chMorning, importance: 4, visibility: 1, vibration: true }).catch(() => {});
+  // The "alarm" channel is created in MainActivity, because it needs the phone's alarm sound
+  LN.addListener('localNotificationActionPerformed', a => {
+    const x = a?.notification?.extra; if (!x?.k) return;
+    setTimeout(() => {
+      document.querySelectorAll('.sheet.open').forEach(s => close(s.id)); showTab(false);
+      const p = x.k === 'alarm' && state.pins.find(q => q.id === x.place); if (p) openGo(p);
+    }, 300);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') window.pinbySchedule(); });
+} else setInterval(tick, 20000);
+// Settings: inside the bell, plus the name on the start screen
+function drawMorning() {
+  const m = morning(); $('mOn').checked = m.on; $('mAt').value = m.at; $('mAt').disabled = !m.on;
+  $('mName').value = $('wName').value = state.name || '';
+  $('mWeb').hidden = NATIVE;
+}
+function saveMorning() { state.morning = { on: $('mOn').checked, at: okTime($('mAt').value) ? $('mAt').value : morning().at }; save(); drawMorning(); window.pinbySchedule?.(); }
+$('mOn').addEventListener('change', saveMorning);
+$('mAt').addEventListener('change', saveMorning);
+for (const id of ['mName', 'wName']) $(id).addEventListener('input', e => { state.name = e.target.value.trim().slice(0, 30); save(); window.pinbySchedule?.(); });
+$('bell').addEventListener('click', drawMorning);
+drawMorning();
 
 // ---------- Location watching (geofence) ----------
 let gpsOk = null;
