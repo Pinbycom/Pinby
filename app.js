@@ -384,7 +384,7 @@ function drawDraft() {
   $('edDays').hidden = draftRep !== 'days';
   document.querySelectorAll('#edDays button').forEach(b => b.classList.toggle('on', draftDays.includes(+b.dataset.d)));
 }
-function openEditor(p, latlng) {
+function openEditor(p, latlng, focus = true) {
   editing = p || { id: null, lat: latlng.lat, lng: latlng.lng };
   $('edTitle').textContent = p ? t.editPin : t.newPin;
   $('edName').value = p ? p.name : '';
@@ -395,13 +395,14 @@ function openEditor(p, latlng) {
   $('edDel').hidden = !p;
   $('edNew').value = '';
   drawDraft(); open('editor');
-  setTimeout(() => (p ? $('edNew') : $('edName')).focus(), 50);
+  if (focus) setTimeout(() => (p ? $('edNew') : $('edName')).focus(), 50);
 }
 function addTask() {
   const v = $('edNew').value.trim(); if (!v) return;
   draftTasks.push({ t: v, done: false }); $('edNew').value = ''; drawDraft(); $('edNew').focus();
 }
 $('edAdd').addEventListener('click', addTask);
+$('edAdd').addEventListener('mousedown', e => e.preventDefault()); // keep the focus in the text box, so the keyboard doesn't hide and come back
 $('edNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTask(); } });
 $('edTasks').addEventListener('click', e => { const i = e.target.dataset.rm; if (i != null) { draftTasks.splice(+i, 1); drawDraft(); } });
 $('edRadius').addEventListener('click', e => { const r = e.target.dataset.r; if (r) { draftR = +r; drawDraft(); } });
@@ -810,11 +811,12 @@ const tourSteps = [
     enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .3 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
   { el: () => $('edForm'), enter: async run => {
       demoMarker?.remove(); demoMarker = null;
-      openEditor(null, map.getCenter()); $('edName').blur(); $('edNew').blur();
+      openEditor(null, map.getCenter(), false); // the demo types by itself: never focus, or the phone keyboard pops up
       for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(30); }
       for (const task of t.demoTasks.slice(0, 2)) {
         for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(25); }
-        await sleep(150); if (run !== tourRun) return; addTask(); $('edNew').blur();
+        await sleep(150); if (run !== tourRun) return;
+        draftTasks.push({ t: task, done: false }); $('edNew').value = ''; drawDraft();
       }
       draftType = 'shop'; draftRep = 'visit'; drawDraft();
     } },

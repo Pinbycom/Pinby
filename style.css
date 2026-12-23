@@ -147,6 +147,9 @@ textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);
 .notes[hidden]{display:none}
 #list li[data-edit]{cursor:pointer}
 
+/* 20px circle minus its 2px borders: the number has to fit in 16px to sit in the middle */
+#list .pinic i{line-height:16px}
+
 /* guided tour */
 #tour{position:fixed;inset:0;z-index:1200}
 #tour[hidden]{display:none}
