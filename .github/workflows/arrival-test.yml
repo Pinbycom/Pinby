@@ -43,13 +43,16 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
       - name: Create and start the emulator
+        timeout-minutes: 12
         run: |
+          # Same folder for avdmanager and the emulator (they disagree when XDG_CONFIG_HOME is set)
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-35;google_apis;x86_64"
           yes | "$SDK/sdkmanager" "$IMG" emulator platform-tools > /dev/null
           echo no | "$SDK/avdmanager" create avd -n pinby -k "$IMG" -d pixel_6
           nohup "$ANDROID_HOME/emulator/emulator" -avd pinby -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          adb wait-for-device
+          timeout 180 adb wait-for-device || { cat emulator.log; exit 1; }
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || { tail -50 emulator.log; exit 1; }
           adb shell settings put global window_animation_scale 0
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
@@ -61,4 +64,4 @@ jobs:
 
       - name: Show the phone log
         if: failure()
-        run: adb logcat -d | grep -iE "pinby|geofenc|GeofencerState|AndroidRuntime" | tail -150
+        run: timeout 60 adb logcat -d | grep -iE "pinby|geofenc|GeofencerState|AndroidRuntime" | tail -150
