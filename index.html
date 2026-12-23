@@ -39,8 +39,48 @@
   <div id="hist" hidden></div>
 </section>
 
+<!-- First visit: welcome + sign up -->
+<div id="hello" class="sheet full open" role="dialog" aria-modal="true" aria-labelledby="hiTitle">
+  <div class="page">
+    <div class="hihead">
+      <img src="pinby-icono-192.png" alt="" width="104" height="104">
+      <h1 id="hiTitle" data-i18n="hiTitle">Bienvenido a Pinby</h1>
+      <p data-i18n="hiText">Registrate con tu mail para empezar.</p>
+    </div>
+    <form id="hiMailForm" novalidate>
+      <label><span data-i18n="email">Tu mail</span>
+        <input id="hiEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" data-i18n-ph="emailEx" placeholder="nombre@mail.com"></label>
+      <label class="check"><input type="checkbox" id="hiPriv"> <span><span data-i18n="privacyOk">Acepto la</span> <a href="privacidad.html" target="_blank" rel="noopener" data-i18n="privacyLink">política de privacidad</a></span></label>
+      <button type="submit" id="hiSend" class="primary wide" data-i18n="hiGo">Continuar</button>
+      <button type="button" id="hiSkip" class="ghost wide" data-i18n="hiSkip">Seguir sin registrarme</button>
+      <p id="hiLocal" class="small" data-i18n="hiLocal"></p>
+    </form>
+    <form id="hiCodeForm" hidden>
+      <p id="hiCodeMail"></p>
+      <label><span data-i18n="code">Código</span>
+        <input id="hiCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="codein"></label>
+      <button type="submit" id="hiVerify" class="primary wide" data-i18n="verify">Entrar</button>
+      <button type="button" id="hiOther" class="ghost wide" data-i18n="otherEmail">Usar otro mail</button>
+    </form>
+  </div>
+</div>
+
+<!-- Plans -->
+<div id="plans" class="sheet full" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+  <div class="page">
+    <h1 id="planTitle"></h1>
+    <p id="planSub"></p>
+    <div id="planList" role="radiogroup" aria-labelledby="planTitle"></div>
+    <p id="planNote" class="small" data-i18n="planTrialNote"></p>
+    <div class="planfoot">
+      <button type="button" id="planGo" class="primary wide"></button>
+      <button type="button" id="planClose" class="ghost wide" data-i18n="later2">Ahora no</button>
+    </div>
+  </div>
+</div>
+
 <!-- Start screen -->
-<div id="welcome" class="sheet open" role="dialog" aria-modal="true">
+<div id="welcome" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <img src="pinby-icono-192.png" alt="" width="72" height="72">
     <h1 data-i18n="wTitle">Te aviso al llegar</h1>
@@ -121,6 +161,7 @@
 <div id="acct" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <h2 data-i18n="acctTitle">Tu cuenta</h2>
+    <div class="myplan"><span><small data-i18n="planMine">Tu plan</small><b id="acctPlan"></b></span><button type="button" id="acctPlanBtn" class="ghost" data-i18n="planChange">Cambiar de plan</button></div>
     <form id="acctForm">
       <div id="acctOut">
         <p data-i18n="acctIntro">Creá tu cuenta con tu mail: tus lugares quedan guardados aunque cambies de celular.</p>

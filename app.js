@@ -67,6 +67,17 @@ const T = {
     arrivedMsg: n => n === 1 ? '1 tarea pendiente' : n + ' tareas pendientes',
     histEmpty: 'Cuando tildes tareas, las vas a ver acá con la fecha.', today: 'Hoy', yesterday: 'Ayer',
     dateFmt: d => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
+    hiTitle: 'Bienvenido a Pinby', hiText: 'Registrate con tu mail para empezar.', hiGo: 'Continuar', hiSkip: 'Seguir sin registrarme',
+    hiLocal: 'Por ahora tu mail queda guardado solo en este celular. Cuando activemos las cuentas, te vamos a pedir que lo confirmes con un código.',
+    planTitle: 'Elegí tu plan', planSub: 'Lo podés cambiar cuando quieras.', planFull: n => `Llegaste a los ${n} lugares del plan Free`,
+    planFullSub: 'Para agregar otro, cambiá de plan o borrá un lugar que ya no uses.', planMine: 'Tu plan', planChange: 'Cambiar de plan',
+    planGo: n => 'Seguir con ' + n, planSaved: n => 'Listo, tenés el plan ' + n, planTrial: 'Gratis durante la prueba', planSoon: 'Pronto',
+    planTrialNote: 'Todavía no cobramos nada ni te pedimos tarjeta. Antes de empezar a cobrar te vamos a avisar.',
+    plans: {
+      free: ['Free', 'USD 0', '', ['Hasta 10 lugares', 'Aviso al llegar con tu lista de tareas', 'Historial y resumen semanal']],
+      pro: ['Pro', 'USD 2,99', 'por mes', ['Lugares sin límite', 'Todo lo del plan Free', '*Crear recordatorios con la voz', '*Compartir lugares con otras personas']],
+      team: ['Empresas', 'USD 9', 'por vendedor, por mes', ['Todo lo del plan Pro', '*Asignar clientes y tareas a tu equipo', '*Ver qué cumplió cada vendedor']]
+    },
   },
   en: {
     search: 'Search address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
@@ -128,6 +139,17 @@ const T = {
     arrivedMsg: n => n === 1 ? '1 task pending' : n + ' tasks pending',
     histEmpty: "When you check off tasks, you'll see them here with the date.", today: 'Today', yesterday: 'Yesterday',
     dateFmt: d => d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }),
+    hiTitle: 'Welcome to Pinby', hiText: 'Sign up with your email to get started.', hiGo: 'Continue', hiSkip: 'Continue without signing up',
+    hiLocal: "For now your email is saved only on this phone. When accounts are turned on, we'll ask you to confirm it with a code.",
+    planTitle: 'Choose your plan', planSub: 'You can change it whenever you want.', planFull: n => `You reached the ${n} places of the Free plan`,
+    planFullSub: "To add another one, change your plan or delete a place you no longer use.", planMine: 'Your plan', planChange: 'Change plan',
+    planGo: n => 'Continue with ' + n, planSaved: n => "Done, you're on the " + n + ' plan', planTrial: 'Free during the trial', planSoon: 'Soon',
+    planTrialNote: "We don't charge anything or ask for a card yet. We'll tell you before we start charging.",
+    plans: {
+      free: ['Free', 'USD 0', '', ['Up to 10 places', 'Reminder with your task list when you arrive', 'History and weekly summary']],
+      pro: ['Pro', 'USD 2.99', 'per month', ['Unlimited places', 'Everything in Free', '*Create reminders with your voice', '*Share places with other people']],
+      team: ['Business', 'USD 9', 'per seller, per month', ['Everything in Pro', '*Assign clients and tasks to your team', '*See what each seller got done']]
+    },
   }
 };
 const lang = (navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en';
@@ -219,6 +241,7 @@ function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
+const hideToast = () => $('toast').classList.remove('show');
 const open = id => $(id).classList.add('open');
 const close = id => $(id).classList.remove('open');
 
@@ -428,7 +451,7 @@ $('edForm').addEventListener('submit', e => {
   if (me) check(me);
   if (isNew && !state.testOk) runTest();
 });
-map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) openEditor(null, { lat: e.lngLat.lat, lng: e.lngLat.lng }); });
+map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) addPlace({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
 
 // ---------- Search with suggestions near you (Photon / OpenStreetMap) ----------
 let sugTimer, sugSeq = 0, sugItems = [];
@@ -482,7 +505,7 @@ sugEl.addEventListener('click', e => {
   const x = sugItems[+b.dataset.s]; if (!x) return;
   hideSug(); $('q').blur();
   flyTo(x.lat, x.lng, 17);
-  openEditor(null, { lat: x.lat, lng: x.lng });
+  addPlace({ lat: x.lat, lng: x.lng });
   $('edName').value = x.name;
 });
 $('search').addEventListener('submit', e => {
@@ -718,34 +741,43 @@ function drawAcct() {
   } else if (!$('acctCode').hidden && $('acctCodeMail').dataset.m) acctView('acctCode');
   else acctView('acctOut');
 }
-function openAcct() { drawAcct(); open('acct'); }
+function openAcct() { if (!$('acctEmail').value) $('acctEmail').value = state.email || ''; drawPlanName(); drawAcct(); open('acct'); }
 $('logo').addEventListener('click', openAcct);
 $('acctLater').addEventListener('click', () => close('acct'));
 $('acctClose').addEventListener('click', () => close('acct'));
 $('acctClose2').addEventListener('click', () => close('acct'));
+async function sendCodeTo(m, btn) {
+  btn.disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } });
+  btn.disabled = false;
+  if (error) { toast(t.sendErr); return false; }
+  state.privacyAt = Date.now(); save();
+  return true;
+}
+async function enterCode(m, code, btn) {
+  if (code.length < 6) { toast(t.badCode); return false; }
+  btn.disabled = true;
+  const { data, error } = await sb.auth.verifyOtp({ email: m, token: code, type: 'email' });
+  if (!error && data?.user) { user = data.user; await pull(); }
+  btn.disabled = false;
+  if (!user) toast(t.badCode);
+  return !!user;
+}
 $('acctForm').addEventListener('submit', async e => {
   e.preventDefault();
   const m = $('acctEmail').value.trim().toLowerCase();
   if (!okEmail(m)) return toast(t.badEmail);
   if (!$('acctPriv').checked) return toast(t.needPrivacy);
-  $('acctSend').disabled = true;
-  const { error } = await sb.auth.signInWithOtp({ email: m, options: { shouldCreateUser: true } });
-  $('acctSend').disabled = false;
-  if (error) return toast(t.sendErr);
-  state.privacyAt = Date.now(); save();
+  if (!await sendCodeTo(m, $('acctSend'))) return;
   $('acctCodeMail').dataset.m = m; $('acctCodeMail').textContent = t.codeSent(m);
   $('acctCodeIn').value = ''; acctView('acctCode'); setTimeout(() => $('acctCodeIn').focus(), 50);
 });
 $('acctCodeForm').addEventListener('submit', async e => {
   e.preventDefault();
   const m = $('acctCodeMail').dataset.m, code = $('acctCodeIn').value.replace(/\D/g, '');
-  if (code.length < 6) return toast(t.badCode);
-  $('acctVerify').disabled = true;
-  const { data, error } = await sb.auth.verifyOtp({ email: m, token: code, type: 'email' });
-  $('acctVerify').disabled = false;
-  if (error || !data?.user) return toast(t.badCode);
-  user = data.user; $('acctCodeMail').dataset.m = '';
-  close('acct'); toast(t.welcomeBack); await pull(); drawAcct();
+  if (!await enterCode(m, code, $('acctVerify'))) return;
+  $('acctCodeMail').dataset.m = '';
+  close('acct'); toast(t.welcomeBack); drawAcct();
 });
 $('acctOther').addEventListener('click', () => { $('acctCodeMail').dataset.m = ''; acctView('acctOut'); });
 $('acctOut2').addEventListener('click', async () => { await flush(); await sb.auth.signOut(); user = null; drawAcct(); });
@@ -783,14 +815,18 @@ function mergeRemote(r) {
 async function pull() {
   if (!sb || !user) return;
   const { data, error } = await sb.from('user_state').select('data').eq('user_id', user.id).maybeSingle();
-  if (!error && data) mergeRemote(data.data);
+  if (!error && data) {
+    const r = data.data;
+    if (PLANS.includes(r?.plan) && r.planAt > (state.planAt || 0)) { state.plan = r.plan; state.planAt = r.planAt; }
+    mergeRemote(r);
+  }
   await push();
 }
 async function push() {
   if (!sb || !user) return;
   clearTimeout(pushTimer); pushTimer = null;
   syncState = 'busy';
-  const data = { pins: state.pins.map(({ inside, ...p }) => p), hist: state.hist, inbox: state.inbox, deleted: state.deleted };
+  const data = { pins: state.pins.map(({ inside, ...p }) => p), hist: state.hist, inbox: state.inbox, deleted: state.deleted, plan: state.plan, planAt: state.planAt };
   const { error } = await sb.from('user_state').upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
   syncState = error ? 'err' : 'ok';
   if ($('acct').classList.contains('open')) drawAcct();
@@ -801,6 +837,72 @@ addEventListener('online', () => { if (syncState === 'err') push(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (user) pull(); });
 if (sb) sb.auth.getSession().then(({ data }) => { user = data?.session?.user || null; if (user) pull(); });
 function askAccount() { if (sb && !user && !state.acctAsked) { state.acctAsked = true; save(); openAcct(); } }
+
+// ---------- Plans (nothing is charged yet: Pro and Empresas are open during the trial) ----------
+const PLANS = ['free', 'pro', 'team'], FREE_PLACES = 10;
+const planOf = () => PLANS.includes(state.plan) ? state.plan : 'free';
+const placesFull = () => planOf() === 'free' && state.pins.length >= FREE_PLACES;
+const addPlace = latlng => placesFull() ? openPlans(true) : openEditor(null, latlng);
+const pickedPlan = () => document.querySelector('#planList input:checked')?.value || 'free';
+function drawPlanName() { $('acctPlan').textContent = t.plans[planOf()][0]; }
+function drawPlanBtn() {
+  const k = pickedPlan();
+  $('planGo').textContent = t.planGo(t.plans[k][0]);
+}
+$('planList').innerHTML = PLANS.map(k => {
+  const [name, price, per, items] = t.plans[k];
+  return `<label class="plan"><input type="radio" name="plan" value="${k}"><span class="planbox">
+    <span class="planhead"><b>${esc(name)}</b><span class="price"><strong>${esc(price)}</strong>${per ? ` <small>${esc(per)}</small>` : ''}</span></span>
+    ${k === 'free' ? '' : `<span class="trial">${esc(t.planTrial)}</span>`}
+    ${items.map(x => x[0] === '*' ? `<span class="perk soon">${esc(x.slice(1))} <em>${esc(t.planSoon)}</em></span>` : `<span class="perk">${esc(x)}</span>`).join('')}
+  </span></label>`;
+}).join('');
+$('planList').addEventListener('change', drawPlanBtn);
+function openPlans(full) {
+  $('planTitle').textContent = full ? t.planFull(FREE_PLACES) : t.planTitle;
+  $('planSub').textContent = full ? t.planFullSub : t.planSub;
+  $('planClose').hidden = !state.plan && !state.started; // first time: one has to be chosen (Free is already marked)
+  const k = full ? 'pro' : planOf();
+  document.querySelectorAll('#planList input').forEach(i => { i.checked = i.value === k; i.parentNode.hidden = full && i.value === 'free'; });
+  hideToast(); drawPlanBtn(); open('plans'); $('plans').scrollTop = 0;
+}
+$('planClose').addEventListener('click', () => close('plans'));
+$('planGo').addEventListener('click', () => {
+  state.plan = pickedPlan(); state.planAt = Date.now(); save();
+  close('plans');
+  if (state.started) toast(t.planSaved(t.plans[state.plan][0]));
+  else nextIntro();
+});
+$('acctPlanBtn').addEventListener('click', () => { close('acct'); openPlans(); });
+
+// ---------- First visit: welcome + email, then plan, then the guided tour, then permissions ----------
+function nextIntro() {
+  hideToast();
+  close('hello');
+  if (!state.helloDone) open('hello');
+  else if (!state.plan) openPlans();
+  else if (!state.toured) startTour();
+  else open('welcome');
+}
+function helloDone() { state.helloDone = true; state.acctAsked = true; save(); nextIntro(); }
+let helloMail = '';
+$('hiLocal').hidden = !!sb;
+$('hiMailForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('hiEmail').value.trim().toLowerCase();
+  if (!okEmail(m)) return toast(t.badEmail);
+  if (!$('hiPriv').checked) return toast(t.needPrivacy);
+  if (!sb) { state.email = m; state.privacyAt = Date.now(); return helloDone(); }
+  if (!await sendCodeTo(m, $('hiSend'))) return;
+  helloMail = m; $('hiCodeMail').textContent = t.codeSent(m); $('hiCode').value = '';
+  $('hiMailForm').hidden = true; $('hiCodeForm').hidden = false; $('hiCode').focus();
+});
+$('hiCodeForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await enterCode(helloMail, $('hiCode').value.replace(/\D/g, ''), $('hiVerify'))) helloDone();
+});
+$('hiOther').addEventListener('click', () => { $('hiCodeForm').hidden = true; $('hiMailForm').hidden = false; });
+$('hiSkip').addEventListener('click', helloDone);
 
 // ---------- Guided tour (first visit, can be replayed) ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -875,8 +977,8 @@ async function begin() {
   askAccount();
 }
 $('start').addEventListener('click', begin);
-if (state.started) { close('welcome'); startWatch(); keepAwake(); }
-if (!state.toured) setTimeout(startTour, 400);
+if (state.started) { close('hello'); startWatch(); keepAwake(); if (!state.toured) setTimeout(startTour, 400); }
+else nextIntro();
 if (!NATIVE && isAndroid) { const a = document.createElement('a'); a.className = 'getapp big'; a.href = APK_URL; a.textContent = t.getApp; $('start').after(a); }
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search,#sug')) hideSug(); });
 if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
