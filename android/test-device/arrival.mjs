@@ -29,6 +29,9 @@ async function page(fn) {
     ws.close(); return out;
   } catch { return null; }
 }
+// Another app that follows the GPS, like Google Maps on the way. The emulator has no Wi-Fi or motion
+// sensors, which is what a real phone uses to notice that it moved.
+const drive = () => sh(`am start -n ${PKG}.test/com.pinby.drive.DriveActivity`);
 const closeApp = async () => {
   sh('input keyevent KEYCODE_HOME'); await sleep(4000);
   await until('app process closed', 60000, () => { sh(`am kill ${PKG}`); return !sh(`pidof ${PKG}`); });
@@ -37,15 +40,18 @@ const closeApp = async () => {
 sh('cmd location set-location-enabled true');
 sh("content insert --uri content://com.google.settings/partner --bind name:s:network_location_opt_in --bind value:s:1");
 for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'POST_NOTIFICATIONS']) sh(`pm grant ${PKG} android.permission.${p}`);
+for (const p of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']) sh(`pm grant ${PKG}.test android.permission.${p}`);
+sh('svc power stayon true');
 go(FAR);
 sh(`am start -n ${PKG}/.MainActivity`);
 await until('app open', 120000, () => page('document.readyState === "complete" && !!window.Capacitor'));
 const pin = { id: 'test1', name: 'Almacén', lat: PLACE[0], lng: PLACE[1], r: 200, type: 'shop', rep: 'visit', days: [], notes: '', tasks: [{ t: 'Cobrar factura', done: false }] };
 await page(`localStorage.setItem('pinby.v1', ${JSON.stringify(JSON.stringify({ pins: [pin], started: true, toured: true, testOk: true, welcomed: true, bgAsked: true }))}); location.reload(); 1`);
+if (await page('typeof Capacitor.Plugins.BackgroundGeolocation') !== 'object') log('note: location plugin missing');
 await until('places handed to Android', 90000, () => { go(FAR); return /Watching 1 places/.test(sh('logcat -d -s PinbyGeofences:*')); });
 await sleep(8000);
 if (/Pinby está activo/.test(sh('dumpsys notification --noredact'))) { log('FAIL the permanent notification is still there'); process.exit(1); }
-await closeApp();
+await closeApp(); console.log(drive());
 for (let i = 0; i < 6; i++) { stay(FAR)(); await sleep(5000); }
 if (notified()) { log('FAIL notified while far'); process.exit(1); }
 
@@ -61,12 +67,13 @@ await until('tap opens the list', 90000, () => page(`document.querySelector('#ar
 if (notified()) { log('FAIL notification stayed, or rang twice'); process.exit(1); }
 
 // Leave, restart the phone, arrive again without opening Pinby
-await closeApp();
+await closeApp(); drive();
 await until('leaving noticed', 10 * 60000, () => { stay(FAR)(); return !/test1/.test(sh(`run-as ${PKG} cat shared_prefs/pinby_geofences.xml`).match(/name="inside">([^<]*)/)?.[1] || ''); });
 await sleep(5 * 60000); // the pause that avoids repeated notifications
 adb('reboot'); await sleep(20000); adb('wait-for-device');
 await until('phone restarted', 5 * 60000, () => sh('getprop sys.boot_completed') === '1');
 await until('watching again after restart', 5 * 60000, () => { stay(FAR)(); return /Watching 1 places/.test(sh('logcat -d -s PinbyGeofences:*')); });
-await sleep(20000);
+drive(); await sleep(20000);
+if (sh(`pidof ${PKG}`)) sh(`am kill ${PKG}`);
 await until('arrival noticed after restart', 10 * 60000, () => { stay(PLACE)(); return notified(); });
 log('ALL OK');

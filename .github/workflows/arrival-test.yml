@@ -35,7 +35,7 @@ jobs:
           npm ci
           npm run web
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+          cd android && chmod +x gradlew && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace
 
       - name: Allow hardware acceleration
         run: |
@@ -60,6 +60,7 @@ jobs:
       - name: Arrive with the app closed
         run: |
           adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           node android/test-device/arrival.mjs
 
       - name: Show the phone log

@@ -901,14 +901,15 @@ function startNativeWatch() {
     if (watchId != null) return res(gpsOk !== false);
     watchId = 'pending';
     if (gpsOk !== true) { gpsOk = null; drawStatus(); }
-    BG.addWatcher({ ...(geoOn ? {} : { backgroundTitle: t.bgTitle, backgroundMessage: t.bgMsg }), requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
+    // In the app this returns the id itself, not a promise
+    Promise.resolve(BG.addWatcher({ ...(geoOn ? {} : { backgroundTitle: t.bgTitle, backgroundMessage: t.bgMsg }), requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
       if (err) {
         gpsOk = false; gpsErr = err.code === 'NOT_AUTHORIZED' ? 1 : 2; drawStatus();
         if (gpsErr === 1) { BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; showLocHelp(); }
         return res(false);
       }
       if (loc) { onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } }); res(true); }
-    }).then(id => { watchId = id; }).catch(() => { watchId = null; gpsOk = false; drawStatus(); res(false); });
+    })).then(id => { watchId = id; }).catch(() => { watchId = null; gpsOk = false; drawStatus(); res(false); });
   });
 }
 function startWatch() {
