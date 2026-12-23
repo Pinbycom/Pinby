@@ -8,7 +8,7 @@ const isAndroid = /Android/i.test(navigator.userAgent);
 // ---------- Texts (Spanish / English) ----------
 const T = {
   es: {
-    search: 'Buscar dirección', hint: 'Tocá el mapa donde querés el recordatorio', myPins: 'Mis lugares',
+    search: 'Buscar lugar o dirección', hint: 'Tocá el mapa donde querés el recordatorio', myPins: 'Mis lugares',
     wTitle: 'Te aviso al llegar', wText: 'Poné un pin en el mapa, anotá qué tenés que hacer ahí, y cuando llegues Pinby te muestra la lista.',
     wNote: NATIVE ? 'Para avisarte necesito tu ubicación y permiso para notificaciones. Te aviso aunque tengas el celular bloqueado.' : 'Para avisarte necesito tu ubicación y permiso para notificaciones. En el navegador, dejá Pinby abierto mientras andás.',
     getApp: 'Bajar la app para Android', bgTitle: 'Pinby está activo', bgMsg: 'Te aviso cuando llegues a tus lugares.', chArrivals: 'Llegadas', wBtn: 'Empezar',
@@ -29,7 +29,7 @@ const T = {
     locDenied: 'El navegador tiene bloqueada la ubicación para Pinby. Tocá el candado (o los ajustes) al lado de la dirección arriba, entrá a Permisos, poné Ubicación en Permitir y volvé a tocar Probar de nuevo.',
     locOff: 'No pude encontrarte. Fijate que la ubicación (GPS) del celular esté prendida y probá de nuevo. En computadora puede no funcionar: probalo en el celular.', gpsWait: 'Buscando tu ubicación…',
     activate: 'Activar', needTask: 'Agregá al menos una cosa para hacer', saved: 'Guardado',
-    notFound: 'No encontré esa dirección', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
+    notFound: 'No encontré ese lugar. Probá con otro nombre, o tocá el mapa donde queda', nearYou: 'Cerca tuyo', testNotif: 'Prueba de Pinby', testBody: 'Si ves esto, los avisos funcionan.',
     arrivedNotif: name => 'Llegaste a ' + name, deleted: 'Lugar borrado', allDoneToast: '¡Todo hecho en este lugar!',
     deleteAsk: '¿Borrar este lugar?',
     history: 'Historial', kind: 'Tipo de lugar', repeatLbl: '¿Se repiten las tareas?', repNone: 'No', repVisit: 'Cada visita', repDays: 'Ciertos días',
@@ -69,7 +69,7 @@ const T = {
     dateFmt: d => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
   },
   en: {
-    search: 'Search address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
+    search: 'Search place or address', hint: 'Tap the map where you want the reminder', myPins: 'My places',
     wTitle: "I'll remind you when you arrive", wText: "Drop a pin on the map, write what you need to do there, and when you arrive Pinby shows you the list.",
     wNote: NATIVE ? 'To remind you I need your location and notification permission. I remind you even with your phone locked.' : 'To remind you I need your location and notification permission. In the browser, keep Pinby open while you move around.',
     getApp: 'Get the Android app', bgTitle: 'Pinby is on', bgMsg: "I'll remind you when you reach your places.", chArrivals: 'Arrivals', wBtn: 'Start',
@@ -90,7 +90,7 @@ const T = {
     locDenied: 'Your browser is blocking location for Pinby. Tap the lock (or settings) icon next to the address bar, open Permissions, set Location to Allow and tap Try again.',
     locOff: "I couldn't find you. Check that your phone's location (GPS) is on and try again. On a computer it may not work: try it on your phone.", gpsWait: 'Finding your location…',
     activate: 'Turn on', needTask: 'Add at least one thing to do', saved: 'Saved',
-    notFound: "Couldn't find that address", testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
+    notFound: "Couldn't find that place. Try another name, or tap the map where it is", nearYou: 'Near you', testNotif: 'Pinby test', testBody: 'If you see this, reminders work.',
     arrivedNotif: name => 'You arrived at ' + name, deleted: 'Place deleted', allDoneToast: 'All done here!',
     deleteAsk: 'Delete this place?',
     history: 'History', kind: 'Place type', repeatLbl: 'Do the tasks repeat?', repNone: 'No', repVisit: 'Every visit', repDays: 'Some days',
@@ -228,7 +228,7 @@ try {
   maplibregl.setWorkerUrl('vendor/maplibre-gl-csp-worker.js');
   map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
-    center: state.lastPos ? [state.lastPos.lng, state.lastPos.lat] : [-58.3816, -34.6037], zoom: state.lastPos ? 15 : 12, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false
+    center: state.lastPos ? [state.lastPos.lng, state.lastPos.lat] : [-58.3816, -34.6037], zoom: state.lastPos ? 15 : 12, attributionControl: { compact: true, customAttribution: 'Overture Maps' }, dragRotate: false, pitchWithRotate: false
   });
   map.touchZoomRotate.disableRotation();
 } catch (err) {
@@ -430,7 +430,9 @@ $('edForm').addEventListener('submit', e => {
 });
 map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) openEditor(null, { lat: e.lngLat.lat, lng: e.lngLat.lng }); });
 
-// ---------- Search with suggestions near you (Photon / OpenStreetMap) ----------
+// ---------- Search with suggestions near you ----------
+// Shops and businesses come from our own data (places.js); addresses and the rest of the world, from Photon / OpenStreetMap
+if (NATIVE) Places.setBase('https://pinbycom.github.io/Pinby/');
 let sugTimer, sugSeq = 0, sugItems = [];
 const sugEl = $('sug');
 function hideSug() { sugEl.hidden = true; }
@@ -439,44 +441,61 @@ function biasPoint() {
   const c = me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
   return { lat: Math.round(c.lat * 100) / 100, lng: Math.round(c.lng * 100) / 100 };
 }
-async function suggest(q) {
-  const seq = ++sugSeq, b = biasPoint();
+const uniq = a => a.filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join(', ');
+async function searchOnline(q, b) {
+  let list;
   try {
-    let js;
-    try {
-      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
-      if (!r.ok) throw 0;
-      js = await r.json();
-    } catch {
-      // Backup search service: places within about 15 km
-      const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&bounded=1&q=${encodeURIComponent(q)}`);
-      const arr = await r.json();
-      js = { features: arr.map(x => ({ geometry: { coordinates: [+x.lon, +x.lat] }, properties: { name: x.name, street: x.address?.road,
-        housenumber: x.address?.house_number, district: x.address?.suburb, city: x.address?.city || x.address?.town, state: x.address?.state } })) };
-    }
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${b.lat}&lon=${b.lng}&limit=15&location_bias_scale=0.5`);
+    if (!r.ok) throw 0;
+    list = (await r.json()).features.map(f => ({ ...f.properties, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+  } catch {
+    // Backup search service: places within about 15 km
+    const vb = `${b.lng - .15},${b.lat + .15},${b.lng + .15},${b.lat - .15}`;
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&accept-language=${lang}&viewbox=${vb}&bounded=1&q=${encodeURIComponent(q)}`);
+    if (!r.ok) throw 0;
+    list = (await r.json()).map(x => ({ name: x.name, street: x.address?.road, housenumber: x.address?.house_number, district: x.address?.suburb,
+      city: x.address?.city || x.address?.town, state: x.address?.state, lat: +x.lat, lng: +x.lon }));
+  }
+  return list.map(x => {
+    const street = [x.street, x.housenumber].filter(Boolean).join(' ');
+    return { name: x.name || street || x.city || q, addr: x.name ? street : '', town: uniq([x.district || x.locality, x.city, x.state]), lat: x.lat, lng: x.lng };
+  });
+}
+function drawSug(list, title) {
+  const ref = me || biasPoint();
+  sugItems = list.map(p => ({ name: p.name, sub: uniq([p.addr, p.town]), lat: p.lat, lng: p.lng, d: dist(ref.lat, ref.lng, p.lat, p.lng) }));
+  sugEl.innerHTML = (title ? `<li class="none">${esc(title)}</li>` : '') + sugItems.map((x, i) => `<li><button type="button" data-s="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small><em>${esc(t.away(x.d).replace(/^a /, ''))}</em></button></li>`).join('');
+  sugEl.hidden = false;
+}
+async function suggest(q) {
+  const seq = ++sugSeq, b = biasPoint(), from = me || b;
+  let found = [], ok = 0, left = 2;
+  // Two searches at once: show the first that finds something, then add the other
+  const add = async job => {
+    try { const r = await job; ok++; found = Places.top(found.concat(r), 8); } catch {}
+    left--;
     if (seq !== sugSeq) return;
-    const ref = me || b;
-    sugItems = (js.features || []).map(f => {
-      const pr = f.properties || {}, [lng, lat] = f.geometry.coordinates;
-      const street = [pr.street, pr.housenumber].filter(Boolean).join(' ');
-      const name = pr.name || street || pr.city || q;
-      const sub = [pr.name ? street : '', pr.district || pr.locality, pr.city, pr.state].filter(Boolean)
-        .filter((v, i, a) => a.indexOf(v) === i).join(', ');
-      return { name, sub, lat, lng, d: dist(ref.lat, ref.lng, lat, lng) };
-    }).sort((x, y) => x.d - y.d).slice(0, 6);
-    if (!sugItems.length) { sugEl.innerHTML = `<li class="none">${esc(t.notFound)}</li>`; sugEl.hidden = false; return; }
-    sugEl.innerHTML = sugItems.map((x, i) => `<li><button type="button" data-s="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small><em>${esc(t.away(x.d).replace(/^a /, ''))}</em></button></li>`).join('');
-    sugEl.hidden = false;
-  } catch { if (seq === sugSeq) { sugEl.innerHTML = `<li class="none">${esc(t.netErr)}</li>`; sugEl.hidden = false; } }
+    if (found.length) drawSug(found);
+    else if (!left) { sugItems = []; sugEl.innerHTML = `<li class="none">${esc(ok ? t.notFound : t.netErr)}</li>`; sugEl.hidden = false; }
+  };
+  await Promise.all([add(Places.local(q, from)), add(searchOnline(q, b).then(r => Places.online(q, from, r)))]);
+}
+// Empty search box: offer what is around
+async function suggestNearby() {
+  if (!me) return;
+  const seq = ++sugSeq;
+  try {
+    const list = await Places.nearby(me);
+    if (seq === sugSeq && list.length && document.activeElement === $('q') && !$('q').value.trim()) drawSug(list, t.nearYou);
+  } catch {}
 }
 $('q').addEventListener('input', () => {
   clearTimeout(sugTimer);
   const q = $('q').value.trim();
-  if (q.length < 2) { hideSug(); return; }
+  if (q.length < 2) { sugSeq++; sugItems = []; hideSug(); if (!q) suggestNearby(); return; }
   sugTimer = setTimeout(() => suggest(q), 300);
 });
-$('q').addEventListener('focus', () => { if (sugItems.length && $('q').value.trim().length > 1) sugEl.hidden = false; });
+$('q').addEventListener('focus', () => { if (!$('q').value.trim()) suggestNearby(); else if (sugItems.length) sugEl.hidden = false; });
 sugEl.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const x = sugItems[+b.dataset.s]; if (!x) return;
