@@ -2,7 +2,7 @@
 // ---------- Running as the installed Android app? ----------
 const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => NATIVE ? (CAP.Plugins[n] || CAP.registerPlugin(n)) : null;
-const BG = plug('BackgroundGeolocation'), LN = plug('LocalNotifications');
+const BG = plug('BackgroundGeolocation'), LN = plug('LocalNotifications'), SR = plug('SpeechRecognition');
 const APK_URL = 'https://github.com/Pinbycom/Pinby/releases/latest/download/pinby.apk';
 const isAndroid = /Android/i.test(navigator.userAgent);
 // ---------- Texts (Spanish / English) ----------
@@ -69,14 +69,22 @@ const T = {
     dateFmt: d => d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }),
     hiTitle: 'Bienvenido a Pinby', hiText: 'Registrate con tu mail para empezar.', hiGo: 'Continuar', hiSkip: 'Seguir sin registrarme',
     hiLocal: 'Por ahora tu mail queda guardado solo en este celular. Cuando activemos las cuentas, te vamos a pedir que lo confirmes con un código.',
-    planTitle: 'Elegí tu plan', planSub: 'Lo podés cambiar cuando quieras.', planFull: n => `Llegaste a los ${n} lugares del plan Free`,
-    planFullSub: 'Para agregar otro, cambiá de plan o borrá un lugar que ya no uses.', planMine: 'Tu plan', planChange: 'Cambiar de plan',
+    planTitle: 'Elegí tu plan', planSub: 'Lo podés cambiar cuando quieras.',
+    planFull: { free: 'Llegaste a los 10 lugares del plan Free', pro: 'Llegaste a los 20 lugares activos del plan Pro' },
+    planFullSub: { free: 'Para agregar otro, cambiá de plan o borrá un lugar que ya no uses.', pro: 'Para agregar otro, pasá a Empresas o terminá lo pendiente en un lugar.' },
+    planVoice: 'El micrófono viene con Pro y Empresas', planVoiceSub: 'Decís adónde vas y qué tenés que hacer, y Pinby arma el recordatorio.',
+    planUse: { free: n => `${n} de 10 lugares`, pro: n => `${n} de 20 lugares activos`, team: n => n === 1 ? '1 lugar activo' : `${n} lugares activos` },
+    planMine: 'Tu plan', planChange: 'Cambiar de plan',
     planGo: n => 'Seguir con ' + n, planSaved: n => 'Listo, tenés el plan ' + n, planTrial: 'Gratis durante la prueba', planSoon: 'Pronto',
     planTrialNote: 'Todavía no cobramos nada ni te pedimos tarjeta. Antes de empezar a cobrar te vamos a avisar.',
+    vTitle: 'Te escucho…', vHelp: 'Decí el lugar y qué tenés que hacer. Por ejemplo:', vEx: '“Cuando llegue a lo de Rosa, cobrar la factura y bajar la mercadería”',
+    vTasksHelp: 'Decí qué tenés que hacer. Por ejemplo:', vTasksEx: '“Cobrar la factura y bajar la mercadería”', vStop: 'Ya está', vMic: 'Crear hablando', vMicTasks: 'Decir las tareas',
+    vNone: 'No te escuché bien. Probá de nuevo.', vDenied: 'Pinby no tiene permiso para usar el micrófono. Activalo en los ajustes.', vNoMic: 'Este navegador no puede escucharte. Probá con Chrome o con la app para Android.', vNet: 'Para escucharte necesito conexión a internet.',
+    vPick: n => n ? `Elegí dónde queda ${n}, o tocá el mapa` : 'Buscá el lugar o tocá el mapa', vAdded: n => `Lo sumé a ${n}. Revisá y guardá.`,
     plans: {
       free: ['Free', 'USD 0', '', ['Hasta 10 lugares', 'Aviso al llegar con tu lista de tareas', 'Historial y resumen semanal']],
-      pro: ['Pro', 'USD 2,99', 'por mes', ['Lugares sin límite', 'Todo lo del plan Free', '*Crear recordatorios con la voz', '*Compartir lugares con otras personas']],
-      team: ['Empresas', 'USD 9', 'por vendedor, por mes', ['Todo lo del plan Pro', '*Asignar clientes y tareas a tu equipo', '*Ver qué cumplió cada vendedor']]
+      pro: ['Pro', 'USD 2,99', 'por mes', ['Hasta 20 lugares activos', 'Micrófono: creá recordatorios hablando', 'Todo lo del plan Free', '*Compartir lugares con otras personas']],
+      team: ['Empresas', 'USD 9', 'por vendedor, por mes', ['Más de 20 lugares activos, sin tope', 'Micrófono: creá recordatorios hablando', 'Todo lo del plan Pro', '*Asignar clientes y tareas a tu equipo', '*Ver qué cumplió cada vendedor']]
     },
   },
   en: {
@@ -141,14 +149,22 @@ const T = {
     dateFmt: d => d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }),
     hiTitle: 'Welcome to Pinby', hiText: 'Sign up with your email to get started.', hiGo: 'Continue', hiSkip: 'Continue without signing up',
     hiLocal: "For now your email is saved only on this phone. When accounts are turned on, we'll ask you to confirm it with a code.",
-    planTitle: 'Choose your plan', planSub: 'You can change it whenever you want.', planFull: n => `You reached the ${n} places of the Free plan`,
-    planFullSub: "To add another one, change your plan or delete a place you no longer use.", planMine: 'Your plan', planChange: 'Change plan',
+    planTitle: 'Choose your plan', planSub: 'You can change it whenever you want.',
+    planFull: { free: 'You reached the 10 places of the Free plan', pro: 'You reached the 20 active places of the Pro plan' },
+    planFullSub: { free: 'To add another one, change your plan or delete a place you no longer use.', pro: 'To add another one, move to Business or finish what is pending at a place.' },
+    planVoice: 'The microphone comes with Pro and Business', planVoiceSub: 'Say where you are going and what you need to do, and Pinby sets up the reminder.',
+    planUse: { free: n => `${n} of 10 places`, pro: n => `${n} of 20 active places`, team: n => n === 1 ? '1 active place' : `${n} active places` },
+    planMine: 'Your plan', planChange: 'Change plan',
     planGo: n => 'Continue with ' + n, planSaved: n => "Done, you're on the " + n + ' plan', planTrial: 'Free during the trial', planSoon: 'Soon',
     planTrialNote: "We don't charge anything or ask for a card yet. We'll tell you before we start charging.",
+    vTitle: "I'm listening…", vHelp: 'Say what you need to do and where. For example:', vEx: '“Remind me to collect payment and unload goods when I get to Rosa’s store”',
+    vTasksHelp: 'Say what you need to do. For example:', vTasksEx: '“Collect payment and unload goods”', vStop: 'Done', vMic: 'Create by talking', vMicTasks: 'Say the tasks',
+    vNone: "I didn't catch that. Try again.", vDenied: "Pinby doesn't have permission to use the microphone. Turn it on in settings.", vNoMic: "This browser can't listen to you. Try Chrome or the Android app.", vNet: 'I need an internet connection to listen to you.',
+    vPick: n => n ? `Choose where ${n} is, or tap the map` : 'Search the place or tap the map', vAdded: n => `Added to ${n}. Check it and save.`,
     plans: {
       free: ['Free', 'USD 0', '', ['Up to 10 places', 'Reminder with your task list when you arrive', 'History and weekly summary']],
-      pro: ['Pro', 'USD 2.99', 'per month', ['Unlimited places', 'Everything in Free', '*Create reminders with your voice', '*Share places with other people']],
-      team: ['Business', 'USD 9', 'per seller, per month', ['Everything in Pro', '*Assign clients and tasks to your team', '*See what each seller got done']]
+      pro: ['Pro', 'USD 2.99', 'per month', ['Up to 20 active places', 'Microphone: create reminders by talking', 'Everything in Free', '*Share places with other people']],
+      team: ['Business', 'USD 9', 'per seller, per month', ['More than 20 active places, no cap', 'Microphone: create reminders by talking', 'Everything in Pro', '*Assign clients and tasks to your team', '*See what each seller got done']]
     },
   }
 };
@@ -440,6 +456,8 @@ $('edForm').addEventListener('submit', e => {
   addTask();
   if (!draftTasks.length) { toast(t.needTask); $('edNew').focus(); return; }
   const isNew = !editing.id;
+  // Pro: a finished place that gets new tasks becomes active again
+  if (!isNew && planOf() === 'pro' && placesFull() && !inUse(state.pins.find(x => x.id === editing.id)) && (draftRep !== 'none' || draftTasks.some(x => !x.done))) return openPlans('full');
   const p = isNew ? { id: uid(), lat: editing.lat, lng: editing.lng, created: Date.now() } : state.pins.find(x => x.id === editing.id);
   if (draftRep === 'days' && !draftDays.length) draftRep = 'none';
   Object.assign(p, { name: $('edName').value.trim(), tasks: draftTasks, r: draftR, type: draftType, rep: draftRep, days: draftDays,
@@ -839,12 +857,20 @@ if (sb) sb.auth.getSession().then(({ data }) => { user = data?.session?.user || 
 function askAccount() { if (sb && !user && !state.acctAsked) { state.acctAsked = true; save(); openAcct(); } }
 
 // ---------- Plans (nothing is charged yet: Pro and Empresas are open during the trial) ----------
-const PLANS = ['free', 'pro', 'team'], FREE_PLACES = 10;
+const PLANS = ['free', 'pro', 'team'], LIMITS = { free: 10, pro: 20, team: Infinity };
 const planOf = () => PLANS.includes(state.plan) ? state.plan : 'free';
-const placesFull = () => planOf() === 'free' && state.pins.length >= FREE_PLACES;
-const addPlace = latlng => placesFull() ? openPlans(true) : openEditor(null, latlng);
+// Free counts every saved place. Pro counts active ones: something pending, or tasks that repeat
+const inUse = p => p.rep !== 'none' || pending(p) > 0;
+const usedPlaces = () => planOf() === 'free' ? state.pins.length : state.pins.filter(inUse).length;
+const placesFull = () => usedPlaces() >= LIMITS[planOf()];
+const hasVoice = () => planOf() !== 'free';
+function addPlace(latlng) {
+  if (placesFull()) return openPlans('full');
+  openEditor(null, latlng);
+  if (voiceDraft) { $('edName').value = voiceDraft.name; draftTasks = voiceDraft.tasks.map(x => ({ t: x, done: false })); drawDraft(); setVoiceDraft(null); }
+}
 const pickedPlan = () => document.querySelector('#planList input:checked')?.value || 'free';
-function drawPlanName() { $('acctPlan').textContent = t.plans[planOf()][0]; }
+function drawPlanName() { $('acctPlan').textContent = t.plans[planOf()][0] + ' · ' + t.planUse[planOf()](usedPlaces()); }
 function drawPlanBtn() {
   const k = pickedPlan();
   $('planGo').textContent = t.planGo(t.plans[k][0]);
@@ -858,12 +884,13 @@ $('planList').innerHTML = PLANS.map(k => {
   </span></label>`;
 }).join('');
 $('planList').addEventListener('change', drawPlanBtn);
-function openPlans(full) {
-  $('planTitle').textContent = full ? t.planFull(FREE_PLACES) : t.planTitle;
-  $('planSub').textContent = full ? t.planFullSub : t.planSub;
+function openPlans(why) { // why: 'full' (no room for another place), 'voice' (microphone) or nothing
+  const cur = planOf();
+  $('planTitle').textContent = why === 'full' ? t.planFull[cur] : why ? t.planVoice : t.planTitle;
+  $('planSub').textContent = why === 'full' ? t.planFullSub[cur] : why ? t.planVoiceSub : t.planSub;
   $('planClose').hidden = !state.plan && !state.started; // first time: one has to be chosen (Free is already marked)
-  const k = full ? 'pro' : planOf();
-  document.querySelectorAll('#planList input').forEach(i => { i.checked = i.value === k; i.parentNode.hidden = full && i.value === 'free'; });
+  const k = why ? PLANS[PLANS.indexOf(cur) + 1] : cur;
+  document.querySelectorAll('#planList input').forEach(i => { i.checked = i.value === k; i.parentNode.hidden = !!why && PLANS.indexOf(i.value) <= PLANS.indexOf(cur); });
   hideToast(); drawPlanBtn(); open('plans'); $('plans').scrollTop = 0;
 }
 $('planClose').addEventListener('click', () => close('plans'));
@@ -874,6 +901,126 @@ $('planGo').addEventListener('click', () => {
   else nextIntro();
 });
 $('acctPlanBtn').addEventListener('click', () => { close('acct'); openPlans(); });
+
+// ---------- Voice: create reminders by talking (uses the phone's own speech recognition) ----------
+const WebSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechLang = (navigator.language || '').toLowerCase().startsWith(lang) ? navigator.language : lang === 'es' ? 'es-AR' : 'en-US';
+// <parse>
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+const NOT_VERBS = new Set('bar lugar hogar pilar mar taller alquiler mujer bazar altar militar familiar escolar popular azucar par ayer caracter dolar celular titular auxiliar particular collar pulgar angular polar solar lunar similar regular super cancer lider hotelier sur por ser primer tercer cualquier'.split(' '));
+const isVerb = w => { const x = plain(w).replace(/[^a-zñ]/g, ''); return x.length > 2 && !NOT_VERBS.has(x) && /(ar|er|ir)(l[aeo]s?|sel[aeo]s?|me|se|nos)?$/.test(x) && !/^(para|sobre|entre|claro|cara|caro|sale|hola)$/.test(x); };
+const LINKS = new Set('a de que para sin por al hacer poder querer dejar ir saber deber'.split(' '));
+function splitTasks(text) {
+  const out = [];
+  for (const part of text.split(lang === 'es' ? /[,;.]+\s*|\s+(?:después|despues|luego|también|tambien|además|ademas)\s+/i : /[,;.]+\s*|\s+(?:and then|and also|and|then)\s+/i)) {
+    let cur = [];
+    const push = () => { while (cur.length && /^(y|e|and)$/i.test(cur[cur.length - 1])) cur.pop(); if (cur.length) out.push(cur.join(' ')); cur = []; };
+    for (const w of part.trim().split(/\s+/).filter(Boolean)) {
+      if (lang === 'es' && cur.length && isVerb(w) && !LINKS.has(plain(cur[cur.length - 1]))) push();
+      if (!cur.length && /^(y|e|and|que|to)$/i.test(w)) continue;
+      cur.push(w);
+    }
+    push();
+  }
+  return out.map(x => capital(x).slice(0, 80)).slice(0, 20);
+}
+// "Cuando llegue a lo de Rosa cobrar y bajar mercadería" -> { place: 'lo de Rosa', tasks: ['Cobrar', 'Bajar mercadería'] }
+function parseVoice(raw) {
+  let s = raw.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+  const es = lang === 'es', must = es ? '(?:tengo que|hay que|tenemos que|necesito|debo|quiero|(?:recordame|recuérdame|acordame|avisame|avísame)(?: que| de)?(?: tengo que| hay que)?)' : "(?:i need to|i have to|i must|remind me to|to)";
+  const lead = new RegExp('^(?:hola |ok |pinby |hey )*(?:' + (es ? '(?:recordame|recuérdame|acordame|haceme acordar|hazme acordar|avisame|avísame|quiero que me (?:recuerdes|avises))(?: que| de)?(?: tengo que)?' : '(?:please )?remind me(?: to)?') + ')?[ ,:]*', 'i');
+  s = s.replace(lead, '');
+  const arrive = es ? '(?:cuando (?:yo )?(?:llegue|llego|esté|este|estoy|pase|paso|vaya|voy|entre)|al (?:llegar|pasar)|apenas llegue)(?: a| en| por| hasta)?(?=l? )l?' : "(?:when|once|as soon as) (?:i am|i'm|i|we) ?(?:get to|arrive at|arrive in|arrive to|reach|go to|at|am at|pass by)";
+  const clean = p => p.replace(/^[\s,]+|[\s,]+$/g, '');
+  const place = p => ({ place: clean(p) });
+  let m = s.match(new RegExp('^' + arrive + ' (.+)$', 'i')) || (es ? s.match(/^(?:en|a) (.+)$/i) : s.match(/^at (.+)$/i));
+  if (m) {
+    const rest = m[1], cut = rest.match(new RegExp('^(.+?)(?:\\s*[,:;]\\s*(?:' + must + ' )?| ' + must + ' )(.+)$', 'i'));
+    if (cut) return { ...place(cut[1]), tasks: splitTasks(cut[2]) };
+    if (es) { const w = rest.split(' '), i = w.findIndex((x, k) => k > 0 && isVerb(x)); if (i > 0) return { ...place(w.slice(0, i).join(' ')), tasks: splitTasks(w.slice(i).join(' ')) }; }
+    return { ...place(rest), tasks: [] };
+  }
+  m = s.match(new RegExp('^(.+?),? ' + arrive + ' (.+)$', 'i'));
+  if (!m && es) m = s.match(/^(.+?)() en (lo de .+)$/i)?.filter((_, i) => i !== 2);
+  if (m) return { ...place(m[2]), tasks: splitTasks(m[1].replace(new RegExp('^' + must + ' ', 'i'), '')) };
+  return { place: '', tasks: splitTasks(s.replace(new RegExp('^' + must + ' ', 'i'), '')) };
+}
+const nameWords = s => plain(s).replace(/[^a-z0-9ñ ]/g, ' ').split(' ').filter(w => w && !/^(el|la|los|las|lo|de|del|a|al|en|mi|casa|the|my|of)$/.test(w));
+function knownPlace(said, pins) {
+  const w = nameWords(said);
+  if (!w.length) return /casa|home/.test(plain(said)) ? pins.find(p => p.type === 'home') : undefined;
+  let best, score = 0;
+  for (const p of pins) {
+    const n = nameWords(p.name), hit = w.filter(x => n.includes(x)).length;
+    if (hit && hit === Math.min(w.length, n.length) && hit / Math.max(w.length, n.length) > score) { best = p; score = hit / Math.max(w.length, n.length); }
+  }
+  return best;
+}
+// </parse>
+$('mic').setAttribute('aria-label', t.vMic); $('edMic').setAttribute('aria-label', t.vMicTasks);
+let voiceDraft = null, stopListening = null;
+function setVoiceDraft(d) {
+  voiceDraft = d; $('vbar').hidden = !d;
+  if (d) $('vbarText').textContent = t.vPick(d.name) + (d.tasks.length ? ' (' + d.tasks.join(', ') + ')' : '');
+}
+function listenWeb(onText) {
+  return new Promise((res, rej) => {
+    if (!WebSR) return rej('unsupported');
+    const r = new WebSR(); let text = '', err = '';
+    r.lang = speechLang; r.interimResults = true; r.continuous = false;
+    r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(' '); onText(text); };
+    r.onerror = e => { err = e.error; };
+    r.onend = () => text ? res(text) : rej(err === 'not-allowed' || err === 'service-not-allowed' ? 'denied' : err === 'network' ? 'network' : 'none');
+    stopListening = cancel => cancel ? r.abort() : r.stop();
+    r.start();
+  });
+}
+async function listenNative() {
+  if (!(await SR.available()).available) throw 'unsupported';
+  if ((await SR.requestPermissions()).speechRecognition !== 'granted') throw 'denied';
+  stopListening = () => { SR.stop().catch(() => {}); }; // the plugin never answers stop(), so don't wait for it
+  try { return (await SR.start({ language: speechLang, maxResults: 1, partialResults: false, popup: false })).matches?.[0] || ''; }
+  catch (e) { throw /network/i.test(e?.message || '') ? 'network' : 'none'; }
+}
+let listenRun = 0;
+async function listen(onlyTasks) {
+  if (!hasVoice()) { openPlans('voice'); return ''; }
+  const run = ++listenRun;
+  $('vHelp').textContent = onlyTasks ? t.vTasksHelp : t.vHelp; $('vEx').textContent = onlyTasks ? t.vTasksEx : t.vEx;
+  $('vText').textContent = ''; hideToast(); hideSug(); open('voice');
+  try {
+    const text = await (NATIVE ? listenNative() : listenWeb(x => { if (run === listenRun) $('vText').textContent = x; }));
+    if (run !== listenRun) return ''; // cancelled while listening
+    if (!text) throw 'none';
+    return text;
+  } catch (e) {
+    if (run === listenRun) toast({ denied: t.vDenied, unsupported: t.vNoMic, network: t.vNet }[e] || t.vNone);
+    return '';
+  } finally { if (run === listenRun) { close('voice'); stopListening = null; } }
+}
+$('vStop').addEventListener('click', () => stopListening?.(false));
+$('vCancel').addEventListener('click', () => { listenRun++; stopListening?.(true); stopListening = null; close('voice'); });
+$('mic').addEventListener('click', async () => {
+  setVoiceDraft(null);
+  const text = await listen(false); if (!text) return;
+  const { place, tasks } = parseVoice(text);
+  const p = place && knownPlace(place, state.pins);
+  if (p) {
+    openEditor(p); draftTasks.push(...tasks.map(x => ({ t: x, done: false }))); drawDraft();
+    if (tasks.length) toast(t.vAdded(p.name));
+    return;
+  }
+  if (placesFull()) return openPlans('full');
+  setVoiceDraft({ name: capital(place).slice(0, 60), tasks });
+  if (/^(aca|aqui|here|este lugar|this place)$/.test(plain(place)) && me) { voiceDraft.name = ''; return addPlace({ lat: me.lat, lng: me.lng }); }
+  if (place) { $('q').value = place.replace(/^(?:lo de|la casa de|el|la|los|las|the) /i, ''); $('q').dispatchEvent(new Event('input', { bubbles: true })); }
+});
+$('vbarX').addEventListener('click', () => { setVoiceDraft(null); hideSug(); });
+$('edMic').addEventListener('click', async () => {
+  const text = await listen(true); if (!text) return;
+  draftTasks.push(...parseVoice(text).tasks.map(x => ({ t: x, done: false }))); drawDraft();
+});
 
 // ---------- First visit: welcome + email, then plan, then the guided tour, then permissions ----------
 function nextIntro() {
