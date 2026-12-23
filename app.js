@@ -155,12 +155,12 @@ const startOfDay = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d
 const weekStart = (d = new Date()) => { const x = startOfDay(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
 // ---- Place types ----
 const TYPES = {
-  client: { c: '#1B2B6B', i: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
-  shop: { c: '#FF6B5B', i: '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
-  home: { c: '#1E9E78', i: '<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/>' },
-  work: { c: '#6D4AFF', i: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>' },
-  health: { c: '#0E8FD6', i: '<path d="M12 5v14M5 12h14"/>' },
-  other: { c: '#E8930C', i: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>' }
+  client: { c: '#12245C', i: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
+  shop: { c: '#C2256B', i: '<path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>' },
+  home: { c: '#0B7F4F', i: '<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/>' },
+  work: { c: '#6B2FC9', i: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>' },
+  health: { c: '#0A7A9E', i: '<path d="M12 5v14M5 12h14"/>' },
+  other: { c: '#B45309', i: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>' }
 };
 const typeOf = p => TYPES[p.type] || TYPES.other;
 const icon = (k, size = 20, color = 'currentColor') => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${(TYPES[k] || TYPES.other).i}</svg>`;
@@ -516,7 +516,7 @@ async function notify(title, body, pinId) {
       const perm = await LN.checkPermissions();
       if (perm.display !== 'granted') return false;
       await LN.schedule({ notifications: [{ id: (Date.now() % 2000000000) + (nid++), title, body, largeBody: body,
-        smallIcon: 'ic_stat_pinby', iconColor: '#FF6B5B', channelId: 'arrivals', extra: { pin: pinId || null } }] });
+        smallIcon: 'ic_stat_pinby', iconColor: '#0F4BD8', channelId: 'arrivals', extra: { pin: pinId || null } }] });
       return true;
     } catch { return false; }
   }
