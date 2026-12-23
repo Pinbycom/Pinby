@@ -15,7 +15,7 @@ const T = {
     newPin: 'Nuevo lugar', editPin: 'Editar lugar', placeName: 'Nombre del lugar', placeEx: 'Ej: Almacén de Rosa',
     tasks: 'Qué tenés que hacer', taskEx: 'Ej: Cobrar factura', radius: 'Avisarme a esta distancia',
     repeat: 'Repetir cada vez que vuelva (clientes)', delete: 'Borrar', cancel: 'Cancelar', save: 'Guardar',
-    youArrived: 'Llegaste a', later: 'Después', ready: 'Listo',
+    youArrived: 'Llegaste a', testNote: 'Esto es una prueba: lo que tildes no se guarda.', later: 'Después', ready: 'Listo',
     testTitle: '¿Te llegó el aviso de prueba?', testText: 'Te acabo de mandar una notificación. Fijate arriba en la barra del celular.',
     no: 'No me llegó', yes: 'Sí, me llegó', ok: 'Entendido',
     testHelp: 'No pasa nada: igual te voy a avisar con sonido, vibración y esta pantalla mientras Pinby esté abierto. Para activar las notificaciones: tocá el candado al lado de la dirección, entrá a Permisos y activá Notificaciones.',
@@ -76,7 +76,7 @@ const T = {
     newPin: 'New place', editPin: 'Edit place', placeName: 'Place name', placeEx: "E.g. Rosa's store",
     tasks: 'What you need to do', taskEx: 'E.g. Collect payment', radius: 'Remind me at this distance',
     repeat: 'Repeat every time I come back (clients)', delete: 'Delete', cancel: 'Cancel', save: 'Save',
-    youArrived: 'You arrived at', later: 'Later', ready: 'Done',
+    youArrived: 'You arrived at', testNote: "This is a test: what you check off isn't saved.", later: 'Later', ready: 'Done',
     testTitle: 'Did you get the test notification?', testText: 'I just sent you a notification. Check the top bar of your phone.',
     no: "I didn't", yes: 'Yes, I got it', ok: 'Got it',
     testHelp: "No problem: I'll still remind you with sound, vibration and this screen while Pinby is open. To turn notifications on: tap the lock next to the address, open Permissions and turn on Notifications.",
@@ -530,12 +530,13 @@ async function notify(title, body, pinId) {
   } catch {}
   try { new Notification(title, opts); return true; } catch { return false; }
 }
-let current = null;
-function arrive(p, manual, silent) {
+let current = null, testing = false;
+// manual = the "Probar" button (a rehearsal: nothing is saved); manual + silent = opened from a notification
+function arrive(p, manual, silent, test = manual && !silent) {
   if (p.rep === 'visit' && !manual && !pending(p)) p.tasks.forEach(x => (x.done = false));
   const list = p.tasks.filter(x => !x.done);
   if (!list.length && !manual) return;
-  current = p;
+  current = p; testing = !!test; $('arTest').hidden = !testing;
   $('arName').textContent = p.name;
   $('arTasks').innerHTML = p.tasks.map((x, i) => `<li><label><input type="checkbox" data-i="${i}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label></li>`).join('');
   $('arNotesBox').hidden = !p.notes; $('arNotes').textContent = p.notes || ''; $('arNotesBox').open = false;
@@ -543,21 +544,22 @@ function arrive(p, manual, silent) {
   if (silent) return;
   chime();
   try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
-  notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), p.id);
-  p.lastFired = Date.now(); save();
+  notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), (testing ? 'test-' : '') + p.id);
+  if (!testing) { p.lastFired = Date.now(); save(); }
 }
 $('arTasks').addEventListener('change', e => {
-  const i = e.target.dataset.i; if (i == null || !current) return;
+  const i = e.target.dataset.i; if (i == null || !current || testing) return;
   current.tasks[+i].done = e.target.checked; current.upd = Date.now(); logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
   close('arrive');
-  if (current && !pending(current)) toast(t.allDoneToast);
+  if (current && !testing && !pending(current)) toast(t.allDoneToast);
 });
 function openPin(id) {
-  const p = state.pins.find(x => x.id === id); if (!p) return;
-  current = p; arrive(p, true, true);
+  const test = String(id).startsWith('test-'); // notification sent by "Probar"
+  const p = state.pins.find(x => x.id === (test ? id.slice(5) : id)); if (!p) return;
+  arrive(p, true, true, test);
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-pin') openPin(e.data.pin); });
 if (NATIVE) {
@@ -824,7 +826,7 @@ const tourSteps = [
       close('editor');
       $('arName').textContent = t.demoName;
       $('arTasks').innerHTML = t.demoTasks.slice(0, 2).map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
-      $('arNotesBox').hidden = true; open('arrive');
+      $('arNotesBox').hidden = true; $('arTest').hidden = true; open('arrive');
     } },
   { el: () => $('panel'), enter: () => { close('arrive'); showTab(false); } },
   { el: () => $('tabHist'), enter: () => { $('bell').classList.add('pulse'); setTimeout(() => $('bell').classList.remove('pulse'), 2500); } },
