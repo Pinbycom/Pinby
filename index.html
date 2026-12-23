@@ -46,6 +46,7 @@
     <h1 data-i18n="wTitle">Te aviso al llegar</h1>
     <p data-i18n="wText">Poné un pin en el mapa, anotá qué tenés que hacer ahí, y cuando llegues Pinby te muestra la lista.</p>
     <p class="small" data-i18n="wNote">Para avisarte necesito tu ubicación y permiso para notificaciones. Dejá Pinby abierto mientras andás.</p>
+    <input id="wName" maxlength="30" autocomplete="given-name" data-i18n-ph="yourNameEx" placeholder="Tu nombre (opcional)" aria-label="Tu nombre">
     <button id="start" class="primary" data-i18n="wBtn">Empezar</button>
   </div>
 </div>
@@ -74,9 +75,13 @@
     <div class="seg" id="edRep">
       <button type="button" data-v="none" data-i18n="repNone">No</button>
       <button type="button" data-v="visit" data-i18n="repVisit">Cada visita</button>
-      <button type="button" data-v="days" data-i18n="repDays">Ciertos días</button>
+      <button type="button" data-v="days" data-i18n="repDays">Días fijos</button>
     </div>
     <div class="days" id="edDays" hidden></div>
+    <div class="when" id="edWhen" hidden>
+      <label><span data-i18n="visitAt">¿A qué hora pasás?</span><input id="edTime" type="time"></label>
+      <label><span data-i18n="alarm">Alarma</span><select id="edLead"></select></label>
+    </div>
     <label><span data-i18n="notes">Notas</span> <small class="muted" data-i18n="notesHint">(no salen en el aviso)</small>
       <textarea id="edNotes" rows="5" maxlength="400" data-i18n-ph="notesEx" placeholder="Ej: Rosa 11 5555-1234. Abre 9 a 13. Pagar en efectivo."></textarea></label>
     <div class="row end">
@@ -164,6 +169,12 @@
 <div id="inbox" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <h2 data-i18n="inboxTitle">Avisos</h2>
+    <div class="morning">
+      <label class="check"><input type="checkbox" id="mOn"><span><b data-i18n="morning">Resumen de la mañana</b><small data-i18n="morningSub">Los lugares que te tocan ese día</small></span></label>
+      <input type="time" id="mAt" aria-label="Hora del resumen">
+      <input id="mName" maxlength="30" autocomplete="given-name" data-i18n-ph="yourName" placeholder="¿Cómo te llamás?" aria-label="Tu nombre">
+      <p class="small" id="mWeb" data-i18n="webOnly">En el navegador, el resumen y las alarmas llegan solo con Pinby abierto.</p>
+    </div>
     <ul id="inboxList" class="inbox"></ul>
     <div class="row end"><button id="inboxClose" class="primary" data-i18n="close">Cerrar</button></div>
   </div>
