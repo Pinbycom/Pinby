@@ -1,3 +1,4 @@
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/fonts/inter-latin.woff2) format('woff2')}
 /* blue = anything you tap, night = bars, alert = only what is still pending or wrong */
 :root{--blue:#0F4BD8;--night:#0A1633;--alert:#D92D20;--cloud:#F2F5FA;--ink:#0A1633;--muted:#4A5674;--line:#D3DAE8}
 *{box-sizing:border-box;min-width:0}
