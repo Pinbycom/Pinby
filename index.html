@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pinby</title>
 <meta name="description" content="Pinby: recordatorios que te avisan al llegar a un lugar.">
-<meta name="theme-color" content="#1B2B6B">
+<meta name="theme-color" content="#0A1633">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="pinby-icono-192.png">
 <link rel="apple-touch-icon" href="pinby-icono-192.png">
@@ -27,6 +27,8 @@
 <div id="status" role="status"></div>
 <main id="map" aria-label="Mapa"></main>
 <button id="me" class="round" aria-label="Mi ubicación" title="Mi ubicación">◎</button>
+<button id="mic" class="round" aria-label="Crear hablando"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<div id="vbar" hidden><span id="vbarText"></span><button type="button" id="vbarX" aria-label="Cancelar">×</button></div>
 <div id="hint" data-i18n="hint">Tocá el mapa donde querés el recordatorio</div>
 
 <section id="panel">
@@ -39,13 +41,54 @@
   <div id="hist" hidden></div>
 </section>
 
+<!-- First visit: welcome + sign up -->
+<div id="hello" class="sheet full open" role="dialog" aria-modal="true" aria-labelledby="hiTitle">
+  <div class="page">
+    <div class="hihead">
+      <img src="pinby-icono-192.png" alt="" width="104" height="104">
+      <h1 id="hiTitle" data-i18n="hiTitle">Bienvenido a Pinby</h1>
+      <p data-i18n="hiText">Registrate con tu mail para empezar.</p>
+    </div>
+    <form id="hiMailForm" novalidate>
+      <label><span data-i18n="email">Tu mail</span>
+        <input id="hiEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" data-i18n-ph="emailEx" placeholder="nombre@mail.com"></label>
+      <label class="check"><input type="checkbox" id="hiPriv"> <span><span data-i18n="privacyOk">Acepto la</span> <a href="privacidad.html" target="_blank" rel="noopener" data-i18n="privacyLink">política de privacidad</a></span></label>
+      <button type="submit" id="hiSend" class="primary wide" data-i18n="hiGo">Continuar</button>
+      <button type="button" id="hiSkip" class="ghost wide" data-i18n="hiSkip">Seguir sin registrarme</button>
+      <p id="hiLocal" class="small" data-i18n="hiLocal"></p>
+    </form>
+    <form id="hiCodeForm" hidden>
+      <p id="hiCodeMail"></p>
+      <label><span data-i18n="code">Código</span>
+        <input id="hiCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="codein"></label>
+      <button type="submit" id="hiVerify" class="primary wide" data-i18n="verify">Entrar</button>
+      <button type="button" id="hiOther" class="ghost wide" data-i18n="otherEmail">Usar otro mail</button>
+    </form>
+  </div>
+</div>
+
+<!-- Plans -->
+<div id="plans" class="sheet full" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+  <div class="page">
+    <h1 id="planTitle"></h1>
+    <p id="planSub"></p>
+    <div id="planList" role="radiogroup" aria-labelledby="planTitle"></div>
+    <p id="planNote" class="small" data-i18n="planTrialNote"></p>
+    <div class="planfoot">
+      <button type="button" id="planGo" class="primary wide"></button>
+      <button type="button" id="planClose" class="ghost wide" data-i18n="later2">Ahora no</button>
+    </div>
+  </div>
+</div>
+
 <!-- Start screen -->
-<div id="welcome" class="sheet open" role="dialog" aria-modal="true">
+<div id="welcome" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <img src="pinby-icono-192.png" alt="" width="72" height="72">
     <h1 data-i18n="wTitle">Te aviso al llegar</h1>
     <p data-i18n="wText">Poné un pin en el mapa, anotá qué tenés que hacer ahí, y cuando llegues Pinby te muestra la lista.</p>
     <p class="small" data-i18n="wNote">Para avisarte necesito tu ubicación y permiso para notificaciones. Dejá Pinby abierto mientras andás.</p>
+    <input id="wName" maxlength="30" autocomplete="given-name" data-i18n-ph="yourNameEx" placeholder="Tu nombre (opcional)" aria-label="Tu nombre">
     <button id="start" class="primary" data-i18n="wBtn">Empezar</button>
   </div>
 </div>
@@ -60,6 +103,7 @@
     <ul id="edTasks"></ul>
     <div class="row">
       <input id="edNew" maxlength="80" data-i18n-ph="taskEx" placeholder="Ej: Cobrar factura" enterkeyhint="done">
+      <button type="button" id="edMic" class="round small" aria-label="Decir las tareas"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button type="button" id="edAdd" class="round small" aria-label="Agregar">+</button>
     </div>
     <span class="lbl" data-i18n="radius">Avisarme a esta distancia</span>
@@ -74,9 +118,13 @@
     <div class="seg" id="edRep">
       <button type="button" data-v="none" data-i18n="repNone">No</button>
       <button type="button" data-v="visit" data-i18n="repVisit">Cada visita</button>
-      <button type="button" data-v="days" data-i18n="repDays">Ciertos días</button>
+      <button type="button" data-v="days" data-i18n="repDays">Días fijos</button>
     </div>
     <div class="days" id="edDays" hidden></div>
+    <div class="when" id="edWhen" hidden>
+      <label><span data-i18n="visitAt">¿A qué hora pasás?</span><input id="edTime" type="time"></label>
+      <label><span data-i18n="alarm">Alarma</span><select id="edLead"></select></label>
+    </div>
     <label><span data-i18n="notes">Notas</span> <small class="muted" data-i18n="notesHint">(no salen en el aviso)</small>
       <textarea id="edNotes" rows="5" maxlength="400" data-i18n-ph="notesEx" placeholder="Ej: Rosa 11 5555-1234. Abre 9 a 13. Pagar en efectivo."></textarea></label>
     <div class="row end">
@@ -87,11 +135,24 @@
   </form>
 </div>
 
+<!-- Listening -->
+<div id="voice" class="sheet" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="card">
+    <div class="vmic"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+    <h2 id="vTitle" data-i18n="vTitle">Te escucho…</h2>
+    <p id="vText" aria-live="polite"></p>
+    <p class="small"><span id="vHelp"></span><br><b id="vEx"></b></p>
+    <button type="button" id="vStop" class="primary wide" data-i18n="vStop">Ya está</button>
+    <button type="button" id="vCancel" class="ghost wide" data-i18n="cancel">Cancelar</button>
+  </div>
+</div>
+
 <!-- Arrival checklist -->
 <div id="arrive" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <p class="kicker" data-i18n="youArrived">Llegaste a</p>
     <h1 id="arName"></h1>
+    <p id="arTest" class="small" data-i18n="testNote" hidden>Esto es una prueba: lo que tildes no se guarda.</p>
     <ul id="arTasks" class="checklist"></ul>
     <details id="arNotesBox" class="notes"><summary data-i18n="notes">Notas</summary><p id="arNotes"></p></details>
     <div class="row end">
@@ -121,6 +182,7 @@
 <div id="acct" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <h2 data-i18n="acctTitle">Tu cuenta</h2>
+    <div class="myplan"><span><small data-i18n="planMine">Tu plan</small><b id="acctPlan"></b></span><button type="button" id="acctPlanBtn" class="ghost" data-i18n="planChange">Cambiar de plan</button></div>
     <form id="acctForm">
       <div id="acctOut">
         <p data-i18n="acctIntro">Creá tu cuenta con tu mail: tus lugares quedan guardados aunque cambies de celular.</p>
@@ -164,6 +226,12 @@
 <div id="inbox" class="sheet" role="dialog" aria-modal="true">
   <div class="card">
     <h2 data-i18n="inboxTitle">Avisos</h2>
+    <div class="morning">
+      <label class="check"><input type="checkbox" id="mOn"><span><b data-i18n="morning">Resumen de la mañana</b><small data-i18n="morningSub">Los lugares que te tocan ese día</small></span></label>
+      <input type="time" id="mAt" aria-label="Hora del resumen">
+      <input id="mName" maxlength="30" autocomplete="given-name" data-i18n-ph="yourName" placeholder="¿Cómo te llamás?" aria-label="Tu nombre">
+      <p class="small" id="mWeb" data-i18n="webOnly">En el navegador, el resumen y las alarmas llegan solo con Pinby abierto.</p>
+    </div>
     <ul id="inboxList" class="inbox"></ul>
     <div class="row end"><button id="inboxClose" class="primary" data-i18n="close">Cerrar</button></div>
   </div>
