@@ -15,7 +15,7 @@ const T = {
     newPin: 'Nuevo lugar', editPin: 'Editar lugar', placeName: 'Nombre del lugar', placeEx: 'Ej: Almacén de Rosa',
     tasks: 'Qué tenés que hacer', taskEx: 'Ej: Cobrar factura', radius: 'Avisarme a esta distancia',
     repeat: 'Repetir cada vez que vuelva (clientes)', delete: 'Borrar', cancel: 'Cancelar', save: 'Guardar',
-    youArrived: 'Llegaste a', later: 'Después', ready: 'Listo',
+    youArrived: 'Llegaste a', testNote: 'Esto es una prueba: lo que tildes no se guarda.', later: 'Después', ready: 'Listo',
     testTitle: '¿Te llegó el aviso de prueba?', testText: 'Te acabo de mandar una notificación. Fijate arriba en la barra del celular.',
     no: 'No me llegó', yes: 'Sí, me llegó', ok: 'Entendido',
     testHelp: 'No pasa nada: igual te voy a avisar con sonido, vibración y esta pantalla mientras Pinby esté abierto. Para activar las notificaciones: tocá el candado al lado de la dirección, entrá a Permisos y activá Notificaciones.',
@@ -87,7 +87,7 @@ const T = {
     newPin: 'New place', editPin: 'Edit place', placeName: 'Place name', placeEx: "E.g. Rosa's store",
     tasks: 'What you need to do', taskEx: 'E.g. Collect payment', radius: 'Remind me at this distance',
     repeat: 'Repeat every time I come back (clients)', delete: 'Delete', cancel: 'Cancel', save: 'Save',
-    youArrived: 'You arrived at', later: 'Later', ready: 'Done',
+    youArrived: 'You arrived at', testNote: "This is a test: what you check off isn't saved.", later: 'Later', ready: 'Done',
     testTitle: 'Did you get the test notification?', testText: 'I just sent you a notification. Check the top bar of your phone.',
     no: "I didn't", yes: 'Yes, I got it', ok: 'Got it',
     testHelp: "No problem: I'll still remind you with sound, vibration and this screen while Pinby is open. To turn notifications on: tap the lock next to the address, open Permissions and turn on Notifications.",
@@ -416,7 +416,7 @@ function drawDraft() {
   $('edDays').hidden = draftRep !== 'days';
   document.querySelectorAll('#edDays button').forEach(b => b.classList.toggle('on', draftDays.includes(+b.dataset.d)));
 }
-function openEditor(p, latlng) {
+function openEditor(p, latlng, focus = true) {
   editing = p || { id: null, lat: latlng.lat, lng: latlng.lng };
   $('edTitle').textContent = p ? t.editPin : t.newPin;
   $('edName').value = p ? p.name : '';
@@ -428,13 +428,14 @@ function openEditor(p, latlng) {
   $('edDel').hidden = !p;
   $('edNew').value = '';
   drawDraft(); open('editor');
-  setTimeout(() => (p ? $('edNew') : $('edName')).focus(), 50);
+  if (focus) setTimeout(() => (p ? $('edNew') : $('edName')).focus(), 50);
 }
 function addTask() {
   const v = $('edNew').value.trim(); if (!v) return;
   draftTasks.push({ t: v, done: false }); $('edNew').value = ''; drawDraft(); $('edNew').focus();
 }
 $('edAdd').addEventListener('click', addTask);
+$('edAdd').addEventListener('mousedown', e => e.preventDefault()); // keep the focus in the text box, so the keyboard doesn't hide and come back
 $('edNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTask(); } });
 $('edTasks').addEventListener('click', e => { const i = e.target.dataset.rm; if (i != null) { draftTasks.splice(+i, 1); drawDraft(); } });
 $('edRadius').addEventListener('click', e => { const r = e.target.dataset.r; if (r) { draftR = +r; drawDraft(); } });
@@ -566,12 +567,13 @@ async function notify(title, body, pinId) {
   } catch {}
   try { new Notification(title, opts); return true; } catch { return false; }
 }
-let current = null;
-function arrive(p, manual, silent) {
+let current = null, testing = false;
+// manual = the "Probar" button (a rehearsal: nothing is saved); manual + silent = opened from a notification
+function arrive(p, manual, silent, test = manual && !silent) {
   if (p.rep === 'visit' && !manual && !pending(p)) p.tasks.forEach(x => (x.done = false));
   const list = p.tasks.filter(x => !x.done);
   if (!list.length && !manual) return;
-  current = p;
+  current = p; testing = !!test; $('arTest').hidden = !testing;
   $('arName').textContent = p.name;
   $('arTasks').innerHTML = p.tasks.map((x, i) => `<li><label><input type="checkbox" data-i="${i}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label></li>`).join('');
   $('arNotesBox').hidden = !p.notes; $('arNotes').textContent = p.notes || ''; $('arNotesBox').open = false;
@@ -579,21 +581,22 @@ function arrive(p, manual, silent) {
   if (silent) return;
   chime();
   try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
-  notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), p.id);
-  p.lastFired = Date.now(); save();
+  notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), (testing ? 'test-' : '') + p.id);
+  if (!testing) { p.lastFired = Date.now(); save(); }
 }
 $('arTasks').addEventListener('change', e => {
-  const i = e.target.dataset.i; if (i == null || !current) return;
+  const i = e.target.dataset.i; if (i == null || !current || testing) return;
   current.tasks[+i].done = e.target.checked; current.upd = Date.now(); logDone(current, current.tasks[+i].t, e.target.checked); streakCheck(); save(); refresh();
 });
 $('arLater').addEventListener('click', () => close('arrive'));
 $('arDone').addEventListener('click', () => {
   close('arrive');
-  if (current && !pending(current)) toast(t.allDoneToast);
+  if (current && !testing && !pending(current)) toast(t.allDoneToast);
 });
 function openPin(id) {
-  const p = state.pins.find(x => x.id === id); if (!p) return;
-  current = p; arrive(p, true, true);
+  const test = String(id).startsWith('test-'); // notification sent by "Probar"
+  const p = state.pins.find(x => x.id === (test ? id.slice(5) : id)); if (!p) return;
+  arrive(p, true, true, test);
 }
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-pin') openPin(e.data.pin); });
 if (NATIVE) {
@@ -933,11 +936,12 @@ const tourSteps = [
     enter: () => { showTab(false); const el = document.createElement('div'); el.className = 'demo-pin'; el.innerHTML = pinSvg(TYPES.shop.c, 'shop'); const r = $('map').getBoundingClientRect(); el.style.left = (r.left + r.width / 2 - 17) + 'px'; el.style.top = (r.top + r.height * .3 - 44) + 'px'; document.body.append(el); demoMarker = el; } },
   { el: () => $('edForm'), enter: async run => {
       demoMarker?.remove(); demoMarker = null;
-      openEditor(null, map.getCenter()); $('edName').blur(); $('edNew').blur();
+      openEditor(null, map.getCenter(), false); // the demo types by itself: never focus, or the phone keyboard pops up
       for (const ch of t.demoName) { if (run !== tourRun) return; $('edName').value += ch; await sleep(30); }
       for (const task of t.demoTasks.slice(0, 2)) {
         for (const ch of task) { if (run !== tourRun) return; $('edNew').value += ch; await sleep(25); }
-        await sleep(150); if (run !== tourRun) return; addTask(); $('edNew').blur();
+        await sleep(150); if (run !== tourRun) return;
+        draftTasks.push({ t: task, done: false }); $('edNew').value = ''; drawDraft();
       }
       draftType = 'shop'; draftRep = 'visit'; drawDraft();
     } },
@@ -945,7 +949,7 @@ const tourSteps = [
       close('editor');
       $('arName').textContent = t.demoName;
       $('arTasks').innerHTML = t.demoTasks.slice(0, 2).map((x, i) => `<li><label><input type="checkbox" ${i === 0 ? 'checked' : ''} disabled><span>${esc(x)}</span></label></li>`).join('');
-      $('arNotesBox').hidden = true; open('arrive');
+      $('arNotesBox').hidden = true; $('arTest').hidden = true; open('arrive');
     } },
   { el: () => $('panel'), enter: () => { close('arrive'); showTab(false); } },
   { el: () => $('tabHist'), enter: () => { $('bell').classList.add('pulse'); setTimeout(() => $('bell').classList.remove('pulse'), 2500); } },
