@@ -186,7 +186,12 @@ const Places = (() => {
     }
     // With good matches around, drop the ones that only look alike
     const good = Math.max(0, ...out.map(p => p.s)) - .17;
-    return top(out.filter(p => p.s >= good), 20);
+    return top(out.filter(p => p.s >= good), 20).map(p => {
+      // A more trusted copy of the same place may have another name ("VAS" / "Villa Allende Shopping")
+      let best = p;
+      for (const o of rows) if ((o.conf || 0) > (best.conf || 0) && Math.abs(o.lat - p.lat) < .03 && same(p, o)) best = o;
+      return best === p ? p : { ...p, lat: best.lat, lng: best.lng, conf: best.conf };
+    });
   }
   // Results of an online search service, put on the same scale
   async function online(q, from, items) {
