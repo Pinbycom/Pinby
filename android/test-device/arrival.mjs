@@ -1,4 +1,5 @@
 // Checks on an Android emulator that Pinby notices arrivals with the app closed, and again after a restart.
+// The emulator is in English.
 // Run by .github/workflows/arrival-test.yml with a debug build already installed.
 import { execFileSync } from 'node:child_process';
 const PKG = 'com.pinby.app';
@@ -14,7 +15,7 @@ async function until(what, ms, f) {
   log('FAIL', what); console.log(sh(`dumpsys notification --noredact | grep -A25 "pkg=${PKG}"`).slice(0, 3000)); console.log(sh('logcat -d -s PinbyGeofences:* AndroidRuntime:E Capacitor/Console:E').slice(-4000));
   console.log(sh('dumpsys location | head -120')); process.exit(1);
 }
-const notified = () => sh('dumpsys notification --noredact').split('NotificationRecord(').some(x => x.includes(`pkg=${PKG}`) && x.includes('Llegaste a Almacén') && x.includes('Cobrar'));
+const notified = () => sh('dumpsys notification --noredact').split('NotificationRecord(').some(x => x.includes(`pkg=${PKG}`) && x.includes('You arrived at Almacén') && x.includes('Cobrar'));
 const stay = p => () => { go([p[0] + Math.random() * 1e-4, p[1]]); };
 
 async function page(fn) {
@@ -50,7 +51,7 @@ await page(`localStorage.setItem('pinby.v1', ${JSON.stringify(JSON.stringify({ p
 if (await page('typeof Capacitor.Plugins.BackgroundGeolocation') !== 'object') log('note: location plugin missing');
 await until('places handed to Android', 90000, () => { go(FAR); return /Watching 1 places/.test(sh('logcat -d -s PinbyGeofences:*')); });
 await sleep(8000);
-if (/Pinby está activo/.test(sh('dumpsys notification --noredact'))) { log('FAIL the permanent notification is still there'); process.exit(1); }
+if (/Pinby is on/.test(sh('dumpsys notification --noredact'))) { log('FAIL the permanent notification is still there'); process.exit(1); }
 await closeApp(); console.log(drive());
 for (let i = 0; i < 6; i++) { stay(FAR)(); await sleep(5000); }
 if (notified()) { log('FAIL notified while far'); process.exit(1); }
@@ -60,7 +61,7 @@ await until('arrival noticed with the app closed', 10 * 60000, () => { stay(PLAC
 // Tapping it opens the list
 sh('cmd statusbar expand-notifications'); await sleep(3000);
 sh('uiautomator dump /sdcard/ui.xml');
-const node = /text="Llegaste a Almacén"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(sh('cat /sdcard/ui.xml'));
+const node = /text="You arrived at Almacén"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(sh('cat /sdcard/ui.xml'));
 if (!node) { log('FAIL notification not found on screen'); process.exit(1); }
 sh(`input tap ${(+node[1] + +node[3]) / 2} ${(+node[2] + +node[4]) / 2}`);
 await until('tap opens the list', 90000, () => page(`document.querySelector('#arrive.open #arName')?.textContent === 'Almacén'`));
