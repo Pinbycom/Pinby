@@ -7,4 +7,5 @@
     <string name="capacitor_background_geolocation_notification_channel_name">Pinby activo</string>
     <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_pinby</string>
     <string name="alarm_channel">Alarmas</string>
+    <string name="arrivals_channel">Llegadas</string>
 </resources>

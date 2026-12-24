@@ -10,8 +10,24 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
 
+    /** True while Pinby is on screen: then app.js shows the arrival, not a notification. */
+    static volatile boolean visible = false;
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        visible = true;
+    }
+
+    @Override
+    public void onStop() {
+        visible = false;
+        super.onStop();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(PinbyGeofencePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         createAlarmChannel();

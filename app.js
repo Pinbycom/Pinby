@@ -2,7 +2,7 @@
 // ---------- Running as the installed Android app? ----------
 const CAP = window.Capacitor, NATIVE = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => NATIVE ? (CAP.Plugins[n] || CAP.registerPlugin(n)) : null;
-const BG = plug('BackgroundGeolocation'), LN = plug('LocalNotifications'), SR = plug('SpeechRecognition');
+const BG = plug('BackgroundGeolocation'), LN = plug('LocalNotifications'), GEO = plug('PinbyGeofence'), SR = plug('SpeechRecognition');
 const APK_URL = 'https://github.com/Pinbycom/Pinby/releases/latest/download/pinby.apk';
 const isAndroid = /Android/i.test(navigator.userAgent);
 // ---------- Texts (Spanish / English) ----------
@@ -41,6 +41,8 @@ const T = {
     alarmTitle: (name, m) => m ? `En ${m < 60 ? m + ' min' : m === 60 ? '1 hora' : m / 60 + ' horas'}: ${name}` : `Es la hora: ${name}`,
     alarmBody: (h, tasks) => `Tenés que pasar a las ${h}. ${tasks}`,
     morning: 'Resumen de la mañana', morningSub: 'Los lugares que te tocan ese día', morningAt: 'Hora del resumen',
+    bgAskTitle: '¿Te aviso con Pinby cerrada?', bgAskText: 'Pinby usa tu ubicación también cuando está cerrada o no la estás usando, solo para avisarte al llegar a tus lugares. No sale de tu celular.',
+    bgAskHow: 'En la pantalla que sigue, elegí "Permitir todo el tiempo".', bgAskYes: 'Continuar', bgAskNo: 'Ahora no', bgOff: 'Con Pinby cerrada no te aviso', bgOn: 'Listo: te aviso aunque Pinby esté cerrada',
     yourName: '¿Cómo te llamás?', yourNameEx: 'Tu nombre (opcional)', chMorning: 'Resumen de la mañana',
     webOnly: 'En el navegador, el resumen y las alarmas llegan solo con Pinby abierto.',
     exactAsk: 'Permití "Alarmas y recordatorios" para que suene justo a la hora',
@@ -132,6 +134,8 @@ const T = {
     alarmTitle: (name, m) => m ? `In ${m < 60 ? m + ' min' : m === 60 ? '1 hour' : m / 60 + ' hours'}: ${name}` : `It's time: ${name}`,
     alarmBody: (h, tasks) => `You need to be there at ${h}. ${tasks}`,
     morning: 'Morning summary', morningSub: 'The places you have that day', morningAt: 'Summary time',
+    bgAskTitle: 'Remind you with Pinby closed?', bgAskText: 'Pinby also uses your location when it is closed or not in use, only to remind you when you reach your places. It never leaves your phone.',
+    bgAskHow: 'On the next screen, choose "Allow all the time".', bgAskYes: 'Continue', bgAskNo: 'Not now', bgOff: "No reminders while Pinby is closed", bgOn: "Done: I'll remind you even with Pinby closed",
     yourName: "What's your name?", yourNameEx: 'Your name (optional)', chMorning: 'Morning summary',
     webOnly: 'In the browser, the summary and alarms only arrive while Pinby is open.',
     exactAsk: 'Allow "Alarms & reminders" so it rings right on time',
@@ -388,7 +392,7 @@ $('list').addEventListener('click', e => {
   else if (b.dataset.edit) openEditor(p);
   else { flyTo(p.lat, p.lng); arrive(p, true); }
 });
-function refresh() { window.pinbySchedule?.(); drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
+function refresh() { window.pinbySchedule?.(); syncPlaces(); drawPins(); drawList(); drawStatus(); if (!$('hist').hidden) drawHist(); }
 
 // ---------- Tabs: places / history ----------
 function showTab(h) {
@@ -519,7 +523,7 @@ $('edForm').addEventListener('submit', e => {
   if (me) check(me);
   (async () => {
     if (fixedTime(p) && p.lead >= 0) await askExactAlarms();
-    if (isNew && !state.testOk) runTest();
+    if (isNew && !state.testOk) runTest(); else askBackground();
   })();
 });
 map.on('click', e => { hideSug(); if (!document.querySelector('.sheet.open')) addPlace({ lat: e.lngLat.lat, lng: e.lngLat.lng }); });
@@ -653,11 +657,11 @@ function arrive(p, manual, silent, test = manual && !silent) {
   $('arTasks').innerHTML = p.tasks.map((x, i) => `<li><label><input type="checkbox" data-i="${i}" ${x.done ? 'checked' : ''}><span>${esc(x.t)}</span></label></li>`).join('');
   $('arNotesBox').hidden = !p.notes; $('arNotes').textContent = p.notes || ''; $('arNotesBox').open = false;
   open('arrive');
-  if (silent) return;
+  if (silent) { if (NATIVE && !testing) GEO.seen({ id: p.id }).catch(() => {}); return; }
   chime();
   try { navigator.vibrate?.([400, 150, 400, 150, 400]); } catch {}
   notify(t.arrivedNotif(p.name), list.map(x => '☐ ' + x.t).join('\n'), (testing ? 'test-' : '') + p.id);
-  if (!testing) { p.lastFired = Date.now(); save(); }
+  if (!testing) { p.lastFired = Date.now(); save(); syncPlaces(); }
 }
 $('arTasks').addEventListener('change', e => {
   const i = e.target.dataset.i; if (i == null || !current || testing) return;
@@ -692,9 +696,9 @@ async function runTest() {
   document.querySelector('#test .row').hidden = !sent;
   open('test');
 }
-$('testYes').addEventListener('click', () => { state.testOk = true; save(); close('test'); });
+$('testYes').addEventListener('click', () => { state.testOk = true; save(); close('test'); askBackground(); });
 $('testNo').addEventListener('click', () => { $('testHelp').hidden = false; document.querySelector('#test .row').hidden = true; });
-$('testOk').addEventListener('click', () => { close('test'); document.querySelector('#test .row').hidden = false; $('testHelp').hidden = true; });
+$('testOk').addEventListener('click', () => { close('test'); askBackground(); document.querySelector('#test .row').hidden = false; $('testHelp').hidden = true; });
 
 // ---------- Morning summary + alarms for places with set days ----------
 const morning = () => ({ on: state.morning?.on !== false, at: okTime(state.morning?.at) ? state.morning.at : '08:00' });
@@ -784,7 +788,72 @@ drawMorning();
 
 // ---------- Location watching (geofence) ----------
 let gpsOk = null;
+// Installed app: Android itself watches the places (Geofences.java), so arrivals are noticed with Pinby closed.
+// While that is off (no "all the time" permission), startNativeWatch keeps the old notification that reads the GPS.
+let geoOn = false, geoStatus = null, geoTimer = null, geoReady = !NATIVE;
+function syncPlaces(now) {
+  if (!NATIVE || !state.started) return;
+  clearTimeout(geoTimer);
+  geoTimer = setTimeout(sendPlaces, now ? 0 : 500);
+}
+async function sendPlaces() {
+  const was = geoOn;
+  try {
+    geoOn = (await GEO.sync({ places: state.pins.map(p => ({ id: p.id, title: t.arrivedNotif(p.name), lat: p.lat, lng: p.lng, r: p.r, rep: p.rep, days: p.days,
+      resetDay: p.resetDay || '', inside: !!p.inside, lastFired: p.lastFired || 0, tasks: p.tasks.map(x => ({ t: x.t, done: !!x.done })) })) })).on;
+    geoStatus = await GEO.status();
+  } catch { geoOn = false; }
+  if (was !== geoOn && document.visibilityState === 'visible') restartWatch();
+  drawStatus();
+}
+// Arrivals that Android noticed while Pinby was closed: don't ring again for them
+async function pullArrivals() {
+  try {
+    const { fired } = await GEO.arrivals();
+    for (const p of state.pins) if (fired[p.id] > (p.lastFired || 0)) {
+      p.lastFired = fired[p.id]; p.inside = true;
+      if (p.rep === 'visit' && !pending(p)) p.tasks.forEach(x => (x.done = false));
+    }
+    save();
+  } catch {}
+  geoReady = true;
+}
+let bgFromUser = false;
+async function askBackground(fromUser) {
+  if (!NATIVE || (state.bgAsked && !fromUser)) return;
+  try { geoStatus = await GEO.status(); } catch { return; }
+  if (!geoStatus.fine || geoStatus.background) return;
+  bgFromUser = !!fromUser; state.bgAsked = true; save(); open('bgask');
+}
+$('bgNo').addEventListener('click', () => close('bgask'));
+$('bgYes').addEventListener('click', async () => {
+  close('bgask');
+  try {
+    geoStatus = await GEO.askBackground();
+    // Android stops showing its screen after two refusals: take them to the settings
+    if (!geoStatus.background && bgFromUser) await BG.openSettings();
+    if (geoStatus.background) toast(t.bgOn);
+  } catch {}
+  syncPlaces(true);
+});
+if (NATIVE) {
+  pullArrivals();
+  GEO.addListener('open', async ({ id }) => {
+    await pullArrivals(); refresh();
+    document.querySelectorAll('.sheet.open').forEach(x => close(x.id));
+    openPin(id);
+  });
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') {
+      if (!geoOn) return;
+      syncPlaces(true); geoReady = false;
+      // Android is watching: no need to keep reading the GPS
+      if (watchId != null && watchId !== 'pending') { BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; }
+    } else { await pullArrivals(); refresh(); if (state.started) startWatch(); }
+  });
+}
 function check(pos) {
+  if (!geoReady) return;
   resetRepeats();
   for (const p of state.pins) {
     const d = dist(pos.lat, pos.lng, p.lat, p.lng);
@@ -826,24 +895,25 @@ function restartWatch() {
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = null; startWatch();
 }
-// Installed app: a foreground service keeps reading the location with the screen off or the app closed
+// Installed app: with Android watching the places, this only follows you on the map; otherwise it also reads the GPS with the screen off
 function startNativeWatch() {
   return new Promise(res => {
     if (watchId != null) return res(gpsOk !== false);
     watchId = 'pending';
     if (gpsOk !== true) { gpsOk = null; drawStatus(); }
-    BG.addWatcher({ backgroundTitle: t.bgTitle, backgroundMessage: t.bgMsg, requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
+    // In the app this returns the id itself, not a promise
+    Promise.resolve(BG.addWatcher({ ...(geoOn ? {} : { backgroundTitle: t.bgTitle, backgroundMessage: t.bgMsg }), requestPermissions: true, stale: false, distanceFilter: 20 }, (loc, err) => {
       if (err) {
         gpsOk = false; gpsErr = err.code === 'NOT_AUTHORIZED' ? 1 : 2; drawStatus();
         if (gpsErr === 1) { BG.removeWatcher({ id: watchId }).catch(() => {}); watchId = null; showLocHelp(); }
         return res(false);
       }
       if (loc) { onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, accuracy: loc.accuracy } }); res(true); }
-    }).then(id => { watchId = id; }).catch(() => { watchId = null; gpsOk = false; drawStatus(); res(false); });
+    })).then(id => { watchId = id; }).catch(() => { watchId = null; gpsOk = false; drawStatus(); res(false); });
   });
 }
 function startWatch() {
-  if (NATIVE) { startNativeWatch(); return; }
+  if (NATIVE) { (geoStatus ? Promise.resolve() : Promise.race([sendPlaces(), new Promise(r => setTimeout(r, 3000))])).then(startNativeWatch); return; }
   if (!navigator.geolocation) { gpsOk = false; gpsErr = 2; drawStatus(); return; }
   if (watchId != null) return;
   if (gpsOk !== true) { gpsOk = null; drawStatus(); }
@@ -898,6 +968,11 @@ function drawStatus() {
   } else {
     s.className = '';
     s.innerHTML = `<span class="dot"></span><span>${esc(t.watching(active))}</span>`;
+    if (NATIVE && active && geoStatus && geoStatus.fine && !geoStatus.background) {
+      s.className = 'off';
+      s.innerHTML = `<span class="dot"></span><span>${esc(t.bgOff)}</span><button id="stBg">${esc(t.activate)}</button>`;
+      $('stBg').onclick = () => askBackground(true);
+    }
   }
   $('hint').hidden = state.pins.length > 0;
 }

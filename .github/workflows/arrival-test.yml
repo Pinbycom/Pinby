@@ -1,0 +1,68 @@
+name: Arrival test (emulator)
+
+# Slow (about 25 min): only when the Android side changes
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/arrival-test.yml', 'package.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arrival-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arrival:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build debug app
+        run: |
+          npm ci
+          npm run web
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Create and start the emulator
+        timeout-minutes: 12
+        run: |
+          # Same folder for avdmanager and the emulator (they disagree when XDG_CONFIG_HOME is set)
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG="system-images;android-35;google_apis;x86_64"
+          yes | "$SDK/sdkmanager" "$IMG" emulator platform-tools > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n pinby -k "$IMG" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd pinby -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 180 adb wait-for-device || { cat emulator.log; exit 1; }
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || { tail -50 emulator.log; exit 1; }
+          adb shell settings put global window_animation_scale 0
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Arrive with the app closed
+        run: |
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          adb install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          node android/test-device/arrival.mjs
+
+      - name: Show the phone log
+        if: failure()
+        run: timeout 60 adb logcat -d | grep -iE "pinby|geofenc|GeofencerState|AndroidRuntime" | tail -150
